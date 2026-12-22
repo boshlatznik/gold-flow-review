@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- GOLD FLOW: G זהב ו־F לבן באותיות מרובעות, על כחול הלוגו -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c39540"/>
+      <stop offset="0.5" stop-color="#f2d47f"/>
+      <stop offset="1" stop-color="#c99b45"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="6" fill="#041232"/>
+  <path d="M15.8 11.4H4.6V20.6H14.2V16.2H9.6" fill="none" stroke="url(#gold)" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M28 11.4H19.6V22.2M19.6 16.5H26" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
+</svg>

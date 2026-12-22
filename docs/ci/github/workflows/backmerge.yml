@@ -1,0 +1,54 @@
+# אחרי שמשהו נכנס ל־main שלא דרך next (hotfix): ממזגים את main חזרה ל־next, כדי ש־next ימשיך להתקדם ב־fast-forward (מפרט 02).
+# רק כשאפשר נקי. קונפליקט: נעצרים ומדווחים, ומישהו ממזג ידנית. קידום רגיל (next → main) לא יוצר כאן כלום: next כבר כולל את main.
+# סוד RELEASE_TOKEN (O3), כמו release.yml: ה־checkout בלי הטוקן ובלי credentials שמורים, והטוקן רק בשלב הדחיפה. אין טוקן או אין next: דילוג בשקט.
+name: backmerge
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backmerge
+  cancel-in-progress: false
+
+# חיסכון בדקות (the owner 30.11): אין ענף next וה־release מושבת, ולכן כל ריצה (≈120 בחודש) לא עשתה כלום וחויבה בדקה. כבוי עד שמשתנה המאגר
+# BACKMERGE=1 (מדליקים יחד עם יצירת next). עבודה שדולגת לא מחויבת.
+jobs:
+  backmerge:
+    if: vars.BACKMERGE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Is back-merge set up?
+        id: setup
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then echo "::notice::אין RELEASE_TOKEN — אין מיזוג חוזר"; echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge main into next
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if ! git rev-parse --verify -q refs/remotes/origin/next >/dev/null; then echo "::notice::אין ענף next"; exit 0; fi
+          git checkout -q -B next origin/next
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "### next כבר כולל את main — אין מה למזג" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name "GOLD FLOW release"
+          git config user.email "release@users.noreply.github.com"
+          if ! git merge --no-ff -m "Merge main into next (back-merge after a direct change to main)" origin/main; then
+            git merge --abort || true
+            echo "### קונפליקט במיזוג main ל־next — ממזגים ידנית" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::back-merge conflict"; exit 1
+          fi
+          git push "https://x-access-token:${RELEASE_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/next

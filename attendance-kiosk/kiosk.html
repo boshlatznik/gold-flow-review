@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>GOLD FLOW - attendance</title>
+<style type="text/css">
+html, body { margin: 0; padding: 0; height: 100%; background: #ffffff; color: #111111; font-family: Tahoma, Arial, sans-serif; overflow: hidden; text-align: center; }
+#plant { font-size: 34px; font-weight: bold; padding-top: 12px; }
+#clock { font-size: 30px; padding-top: 4px; }
+#qr { margin: 8px auto 0 auto; border-collapse: collapse; border: 0; background: #ffffff; }
+#qr td { padding: 0; border: 0; font-size: 1px; line-height: 1px; }
+#qr td.d { background: #000000; }
+#qr td.l { background: #ffffff; }
+.msg { font-size: 26px; font-weight: bold; padding-top: 3px; }
+#err { color: #cc0000; font-size: 28px; font-weight: bold; padding-top: 40px; }
+</style>
+</head>
+<body>
+<!-- The server fills the block below when the page is downloaded (id, secret, url, plant of this kiosk). Do not edit by hand. -->
+<script type="text/javascript">
+/*KIOSK_CONFIG*/ var KIOSK = {id:"",secret:"",url:"",plant:""}; /*END*/
+</script>
+<div id="plant"></div>
+<div id="clock"></div>
+<div id="err" style="display:none"></div>
+<table id="qr" cellspacing="0" cellpadding="0" border="0"><tbody id="qrbody"></tbody></table>
+<div class="msg" dir="rtl">סרקו להחתמה</div>
+<div class="msg">Scan to clock in</div>
+<div class="msg">สแกนเพื่อลงเวลา</div>
+<div class="msg">स्कैन करके हाज़िरी लगाएँ</div>
+<script type="text/javascript">
+// ES3 only (Internet Explorer 8 on Windows XP): no canvas, no JSON, no let/arrow/Promise/fetch. Everything is in this file; nothing is loaded.
+// The code and the QR are the same algorithm as GoldFlowKiosk.exe (attendance-kiosk/src): the tests require identical output.
+var GFK = (function () {
+  // ---- SHA-256 / HMAC-SHA-256 over arrays of byte values ----
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function rotr(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
+
+  function sha256(bytes) {
+    var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var msg = bytes.slice(0);
+    var bitLenHi = Math.floor(bytes.length / 536870912);
+    var bitLenLo = (bytes.length * 8) >>> 0;
+    msg.push(0x80);
+    while (msg.length % 64 !== 56) { msg.push(0); }
+    msg.push((bitLenHi >>> 24) & 255, (bitLenHi >>> 16) & 255, (bitLenHi >>> 8) & 255, bitLenHi & 255);
+    msg.push((bitLenLo >>> 24) & 255, (bitLenLo >>> 16) & 255, (bitLenLo >>> 8) & 255, bitLenLo & 255);
+    var w = [];
+    var i, j, off;
+    for (off = 0; off < msg.length; off += 64) {
+      for (i = 0; i < 16; i++) {
+        w[i] = ((msg[off + i * 4] << 24) | (msg[off + i * 4 + 1] << 16) | (msg[off + i * 4 + 2] << 8) | msg[off + i * 4 + 3]) >>> 0;
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+    }
+    var out = [];
+    for (j = 0; j < 8; j++) { out.push((h[j] >>> 24) & 255, (h[j] >>> 16) & 255, (h[j] >>> 8) & 255, h[j] & 255); }
+    return out;
+  }
+
+  function hmacSha256(key, msg) {
+    var k = key.length > 64 ? sha256(key) : key.slice(0);
+    while (k.length < 64) { k.push(0); }
+    var ipad = [], opad = [], i;
+    for (i = 0; i < 64; i++) { ipad.push(k[i] ^ 0x36); opad.push(k[i] ^ 0x5c); }
+    return sha256(opad.concat(sha256(ipad.concat(msg))));
+  }
+
+  function asciiBytes(s) {
+    var out = [], i;
+    for (i = 0; i < s.length; i++) { out.push(s.charCodeAt(i) & 255); }
+    return out;
+  }
+
+  function utf8Bytes(s) {
+    var out = [], i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);
+      if (c < 128) { out.push(c); }
+      else if (c < 2048) { out.push(192 | (c >> 6), 128 | (c & 63)); }
+      else if (c >= 0xD800 && c < 0xDC00 && i + 1 < s.length) {
+        c = 0x10000 + ((c - 0xD800) << 10) + (s.charCodeAt(i + 1) - 0xDC00);
+        i++;
+        out.push(240 | (c >> 18), 128 | ((c >> 12) & 63), 128 | ((c >> 6) & 63), 128 | (c & 63));
+      }
+      else { out.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63)); }
+    }
+    return out;
+  }
+
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+  function base64UrlDecode(s) {
+    var out = [], bits = 0, acc = 0, i, v;
+    for (i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === "=" || ch === " ") { continue; }
+      if (ch === "+") { ch = "-"; }
+      if (ch === "/") { ch = "_"; }
+      v = B64.indexOf(ch);
+      if (v < 0) { return null; }
+      acc = (acc << 6) | v;
+      bits += 6;
+      if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); acc = acc & ((1 << bits) - 1); }
+    }
+    return out;
+  }
+
+  function stepOf(unixSeconds) { return Math.floor(unixSeconds / 15); }
+
+  function codeFor(secretB64Url, step) {
+    var key = base64UrlDecode(secretB64Url);
+    if (!key || key.length !== 32) { return null; }
+    var mac = hmacSha256(key, asciiBytes(String(step)));
+    var n = mac[0] * 16777216 + mac[1] * 65536 + mac[2] * 256 + mac[3];
+    var s = String(n % 100000000);
+    while (s.length < 8) { s = "0" + s; }
+    return s;
+  }
+
+  function queryEscape(s) {
+    var bytes = utf8Bytes(s), out = "", i, c, hex;
+    for (i = 0; i < bytes.length; i++) {
+      c = String.fromCharCode(bytes[i]);
+      if ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "-" || c === "_" || c === "." || c === "~") { out += c; }
+      else { hex = bytes[i].toString(16).toUpperCase(); out += "%" + (hex.length < 2 ? "0" : "") + hex; }
+    }
+    return out;
+  }
+
+  function qrText(cfg, unixSeconds) {
+    var step = stepOf(unixSeconds);
+    var code = codeFor(cfg.secret, step);
+    if (code === null) { return null; }
+    return cfg.url + "?k=" + queryEscape(cfg.id) + "&t=" + step + "&c=" + code;
+  }
+
+  // ---- QR Code: byte mode, error correction M, versions 1-10 ----
+  var BLOCKS = [[10, 1, 16, 0, 0], [16, 1, 28, 0, 0], [26, 1, 44, 0, 0], [18, 2, 32, 0, 0], [24, 2, 43, 0, 0], [16, 4, 27, 0, 0], [18, 4, 31, 0, 0], [22, 2, 38, 2, 39], [22, 3, 36, 2, 37], [26, 4, 43, 1, 44]];
+  var ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  var EXP = [], LOG = [];
+  (function () {
+    var x = 1, i;
+    for (i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = x << 1; if (x >= 256) { x = x ^ 0x11D; } }
+    for (i = 255; i < 512; i++) { EXP[i] = EXP[i - 255]; }
+  })();
+
+  function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+
+  function dataCodewords(version) { var b = BLOCKS[version - 1]; return b[1] * b[2] + b[3] * b[4]; }
+
+  function putBits(bits, value, count) {
+    var i;
+    for (i = count - 1; i >= 0; i--) { bits.push(((value >> i) & 1) !== 0); }
+  }
+
+  function buildData(bytes, version) {
+    var capBits = dataCodewords(version) * 8, bits = [], i;
+    putBits(bits, 4, 4);
+    putBits(bits, bytes.length, version <= 9 ? 8 : 16);
+    for (i = 0; i < bytes.length; i++) { putBits(bits, bytes[i], 8); }
+    var term = Math.min(4, capBits - bits.length);
+    for (i = 0; i < term; i++) { bits.push(false); }
+    while (bits.length % 8 !== 0) { bits.push(false); }
+    var result = [];
+    for (i = 0; i < capBits / 8; i++) { result.push(0); }
+    for (i = 0; i < bits.length; i++) { if (bits[i]) { result[i >> 3] |= (0x80 >> (i & 7)); } }
+    var pad = 0xEC;
+    for (i = bits.length / 8; i < result.length; i++) { result[i] = pad; pad = (pad === 0xEC) ? 0x11 : 0xEC; }
+    return result;
+  }
+
+  function rsGenerator(degree) {
+    var g = [], i, j, root = 1;
+    for (i = 0; i < degree; i++) { g.push(0); }
+    g[degree - 1] = 1;
+    for (i = 0; i < degree; i++) {
+      for (j = 0; j < degree; j++) {
+        g[j] = gfMul(g[j], root);
+        if (j + 1 < degree) { g[j] ^= g[j + 1]; }
+      }
+      root = gfMul(root, 2);
+    }
+    return g;
+  }
+
+  function rsRemainder(data, gen) {
+    var rem = [], i, j, factor;
+    for (i = 0; i < gen.length; i++) { rem.push(0); }
+    for (i = 0; i < data.length; i++) {
+      factor = data[i] ^ rem[0];
+      rem.shift();
+      rem.push(0);
+      for (j = 0; j < rem.length; j++) { rem[j] ^= gfMul(gen[j], factor); }
+    }
+    return rem;
+  }
+
+  function addEcc(data, version) {
+    var b = BLOCKS[version - 1], eccLen = b[0], numBlocks = b[1] + b[3], gen = rsGenerator(eccLen);
+    var dataBlocks = [], eccBlocks = [], k = 0, i, j, len;
+    for (i = 0; i < numBlocks; i++) {
+      len = i < b[1] ? b[2] : b[4];
+      dataBlocks.push(data.slice(k, k + len));
+      eccBlocks.push(rsRemainder(dataBlocks[i], gen));
+      k += len;
+    }
+    var maxLen = b[3] > 0 ? b[4] : b[2], result = [];
+    for (i = 0; i < maxLen; i++) { for (j = 0; j < numBlocks; j++) { if (i < dataBlocks[j].length) { result.push(dataBlocks[j][i]); } } }
+    for (i = 0; i < eccLen; i++) { for (j = 0; j < numBlocks; j++) { result.push(eccBlocks[j][i]); } }
+    return result;
+  }
+
+  function grid(size) {
+    var g = [], y, x, row;
+    for (y = 0; y < size; y++) { row = []; for (x = 0; x < size; x++) { row.push(false); } g.push(row); }
+    return g;
+  }
+
+  function setFn(m, fn, x, y, dark) { m[y][x] = dark; fn[y][x] = true; }
+
+  function drawFinder(m, fn, cx, cy) {
+    var size = m.length, dx, dy, dist, xx, yy;
+    for (dy = -4; dy <= 4; dy++) {
+      for (dx = -4; dx <= 4; dx++) {
+        dist = Math.max(Math.abs(dx), Math.abs(dy));
+        xx = cx + dx; yy = cy + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) { setFn(m, fn, xx, yy, dist !== 2 && dist !== 4); }
+      }
+    }
+  }
+
+  function drawAlign(m, fn, cx, cy) {
+    var dx, dy;
+    for (dy = -2; dy <= 2; dy++) { for (dx = -2; dx <= 2; dx++) { setFn(m, fn, cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); } }
+  }
+
+  function drawFormat(m, fn, mask) {
+    var size = m.length, data = mask, rem = data, i, bits;
+    for (i = 0; i < 10; i++) { rem = (rem << 1) ^ ((rem >> 9) * 0x537); }
+    bits = ((data << 10) | rem) ^ 0x5412;
+    for (i = 0; i <= 5; i++) { setFn(m, fn, 8, i, ((bits >> i) & 1) !== 0); }
+    setFn(m, fn, 8, 7, ((bits >> 6) & 1) !== 0);
+    setFn(m, fn, 8, 8, ((bits >> 7) & 1) !== 0);
+    setFn(m, fn, 7, 8, ((bits >> 8) & 1) !== 0);
+    for (i = 9; i < 15; i++) { setFn(m, fn, 14 - i, 8, ((bits >> i) & 1) !== 0); }
+    for (i = 0; i < 8; i++) { setFn(m, fn, size - 1 - i, 8, ((bits >> i) & 1) !== 0); }
+    for (i = 8; i < 15; i++) { setFn(m, fn, 8, size - 15 + i, ((bits >> i) & 1) !== 0); }
+    setFn(m, fn, 8, size - 8, true);
+  }
+
+  function drawFunctionPatterns(m, fn, version) {
+    var size = m.length, i, j, pos, n, rem, bits, dark, a, bb;
+    for (i = 0; i < size; i++) { setFn(m, fn, 6, i, i % 2 === 0); setFn(m, fn, i, 6, i % 2 === 0); }
+    drawFinder(m, fn, 3, 3);
+    drawFinder(m, fn, size - 4, 3);
+    drawFinder(m, fn, 3, size - 4);
+    pos = ALIGN[version - 1];
+    n = pos.length;
+    for (i = 0; i < n; i++) {
+      for (j = 0; j < n; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) { continue; }
+        drawAlign(m, fn, pos[i], pos[j]);
+      }
+    }
+    drawFormat(m, fn, 0);
+    if (version >= 7) {
+      rem = version;
+      for (i = 0; i < 12; i++) { rem = (rem << 1) ^ ((rem >> 11) * 0x1F25); }
+      bits = (version << 12) | rem;
+      for (i = 0; i < 18; i++) {
+        dark = ((bits >> i) & 1) !== 0;
+        a = size - 11 + i % 3; bb = Math.floor(i / 3);
+        setFn(m, fn, a, bb, dark);
+        setFn(m, fn, bb, a, dark);
+      }
+    }
+  }
+
+  function drawCodewords(m, fn, data) {
+    var size = m.length, i = 0, total = data.length * 8, right, vert, j, x, y, upward;
+    for (right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) { right = 5; }
+      for (vert = 0; vert < size; vert++) {
+        for (j = 0; j < 2; j++) {
+          x = right - j;
+          upward = ((right + 1) & 2) === 0;
+          y = upward ? size - 1 - vert : vert;
+          if (!fn[y][x] && i < total) { m[y][x] = ((data[i >> 3] >> (7 - (i & 7))) & 1) !== 0; i++; }
+        }
+      }
+    }
+  }
+
+  function applyMask(m, fn, mask) {
+    var size = m.length, x, y, invert;
+    for (y = 0; y < size; y++) {
+      for (x = 0; x < size; x++) {
+        switch (mask) {
+          case 0: invert = (x + y) % 2 === 0; break;
+          case 1: invert = y % 2 === 0; break;
+          case 2: invert = x % 3 === 0; break;
+          case 3: invert = (x + y) % 3 === 0; break;
+          case 4: invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break;
+          case 5: invert = x * y % 2 + x * y % 3 === 0; break;
+          case 6: invert = (x * y % 2 + x * y % 3) % 2 === 0; break;
+          default: invert = ((x + y) % 2 + x * y % 3) % 2 === 0; break;
+        }
+        if (invert && !fn[y][x]) { m[y][x] = !m[y][x]; }
+      }
+    }
+  }
+
+  function penalty(m) {
+    var size = m.length, result = 0, dark = 0, pass, a, b, run, prev, pat, c, x, y, total, k;
+    for (pass = 0; pass < 2; pass++) {
+      for (a = 0; a < size; a++) {
+        run = 0; prev = false; pat = 0;
+        for (b = 0; b < size; b++) {
+          c = pass === 0 ? m[a][b] : m[b][a];
+          if (pass === 0 && c) { dark++; }
+          if (b > 0 && c === prev) { run++; }
+          else { if (run >= 5) { result += 3 + (run - 5); } run = 1; }
+          prev = c;
+          pat = ((pat << 1) | (c ? 1 : 0)) & 0x7FF;
+          if (b >= 10 && (pat === 0x5D0 || pat === 0x05D)) { result += 40; }
+        }
+        if (run >= 5) { result += 3 + (run - 5); }
+      }
+    }
+    for (y = 0; y + 1 < size; y++) {
+      for (x = 0; x + 1 < size; x++) {
+        if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) { result += 3; }
+      }
+    }
+    total = size * size;
+    k = Math.floor((Math.abs(dark * 20 - total * 10) + total - 1) / total) - 1;
+    if (k > 0) { result += k * 10; }
+    return result;
+  }
+
+  // the module matrix of a text: rows of true (dark) / false, no quiet zone; null if the text is too long
+  function qrMatrix(text) {
+    var bytes = utf8Bytes(text), version = 0, v, size, m, fn, all, mask, best = 0, bestP = 2147483647, p, i;
+    for (v = 1; v <= 10; v++) {
+      if (4 + (v <= 9 ? 8 : 16) + bytes.length * 8 <= dataCodewords(v) * 8) { version = v; break; }
+    }
+    if (version === 0) { return null; }
+    all = addEcc(buildData(bytes, version), version);
+    size = 17 + 4 * version;
+    m = grid(size); fn = grid(size);
+    drawFunctionPatterns(m, fn, version);
+    drawCodewords(m, fn, all);
+    for (mask = 0; mask < 8; mask++) {
+      applyMask(m, fn, mask);
+      drawFormat(m, fn, mask);
+      p = penalty(m);
+      if (p < bestP) { bestP = p; best = mask; }
+      applyMask(m, fn, mask);
+    }
+    applyMask(m, fn, best);
+    drawFormat(m, fn, best);
+    return m;
+  }
+
+  return { sha256: sha256, hmacSha256: hmacSha256, base64UrlDecode: base64UrlDecode, stepOf: stepOf, codeFor: codeFor, qrText: qrText, qrMatrix: qrMatrix, asciiBytes: asciiBytes };
+})();
+
+// ---- the page (runs only in a browser) ----
+(function () {
+  if (typeof document === "undefined" || !document.getElementById) { return; }
+  var shownStep = -1;
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function text(el, s) {
+    if (el.textContent !== undefined) { el.textContent = s; } else { el.innerText = s; }
+  }
+
+  function winSize() {
+    var de = document.documentElement, b = document.body;
+    return { w: de.clientWidth || b.clientWidth || 800, h: de.clientHeight || b.clientHeight || 600 };
+  }
+
+  function draw(unix) {
+    var err = document.getElementById("err"), table = document.getElementById("qr"), body = document.getElementById("qrbody");
+    var s = GFK.qrText(KIOSK, unix), m = s ? GFK.qrMatrix(s) : null, html = [], y, x, n, px, quiet = 3, size, view = winSize();
+    if (!m || !KIOSK.id || !KIOSK.url) {
+      err.style.display = "block";
+      text(err, "Config missing - download kiosk.html again from the site");
+      table.style.display = "none";
+      return;
+    }
+    err.style.display = "none";
+    table.style.display = "";
+    n = m.length;
+    size = Math.min(view.w * 0.92, view.h - 330);
+    if (size < 120) { size = 120; }
+    px = Math.max(2, Math.floor(size / (n + 2 * quiet)));
+    for (y = -quiet; y < n + quiet; y++) {
+      html.push("<tr>");
+      for (x = -quiet; x < n + quiet; x++) {
+        html.push(y >= 0 && y < n && x >= 0 && x < n && m[y][x] ? '<td class="d"' : '<td class="l"');
+        html.push(' style="width:' + px + "px;height:" + px + 'px"></td>');
+      }
+      html.push("</tr>");
+    }
+    // a table's tbody innerHTML cannot be set in Internet Explorer: replace the whole table instead
+    var holder = document.createElement("div");
+    holder.innerHTML = '<table id="qr" cellspacing="0" cellpadding="0" border="0"><tbody id="qrbody">' + html.join("") + "</tbody></table>";
+    table.parentNode.replaceChild(holder.firstChild, table);
+  }
+
+  function tick() {
+    var now = new Date(), unix = Math.floor(now.getTime() / 1000), step = GFK.stepOf(unix);
+    text(document.getElementById("clock"), pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds()));
+    if (step !== shownStep) { shownStep = step; draw(unix); }
+  }
+
+  text(document.getElementById("plant"), KIOSK.plant || "");
+  tick();
+  window.setInterval(tick, 500);
+  window.onresize = function () { shownStep = -1; tick(); };
+})();
+</script>
+</body>
+</html>

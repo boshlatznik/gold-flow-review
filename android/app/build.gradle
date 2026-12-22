@@ -1,0 +1,62 @@
+plugins {
+    id "com.android.application"
+}
+
+// מספר הבנייה ב־GitHub Actions — כל בנייה גבוהה מהקודמת, כך שאפשר לעדכן אפליקציה מותקנת
+def run = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "il.co.goldletter.tablet"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "il.co.goldletter.tablet"
+        // אנדרואיד 7 ומעלה: התקנת "מכשיר ייעודי" בסריקת QR אחרי איפוס (tablet-app.md §5)
+        minSdk 24
+        targetSdk 34
+        versionCode run
+        versionName "1.0.${run}"
+        buildConfigField "String", "BASE_URL", "\"https://gold-mes.vercel.app\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // מפתח חתימה קבוע (סוד ב־GitHub שהבעלים יצר — android/signing/make-tablet-key.ps1).
+    // בלעדיו אנדרואיד לא מקבל עדכון על אפליקציה מותקנת. בלי הסוד — רק בניית בדיקה (debug).
+    def keystore = System.getenv("TABLET_KEYSTORE_PATH")
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv("TABLET_KEY_PASSWORD")
+                keyAlias "goldflow-tablet"
+                keyPassword System.getenv("TABLET_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystore) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}

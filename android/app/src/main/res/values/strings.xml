@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GOLD FLOW תחנה</string>
+    <!-- העובד עוד לא נכנס, אז לא יודעים את השפה שלו: כל ארבע השפות -->
+    <string name="offline">אין חיבור לאינטרנט\nNo internet connection\nไม่มีการเชื่อมต่ออินเทอร์เน็ต\nइंटरनेट कनेक्शन नहीं है</string>
+    <string name="retry">ניסיון חוזר · Retry</string>
+    <string name="set_code_title">קביעת קוד מנהל</string>
+    <string name="set_code_hint">6 ספרות. רק עם הקוד יוצאים מהאפליקציה. אל תמסרו אותו לעובדים.</string>
+    <string name="code">קוד מנהל</string>
+    <string name="code_again">שוב, לאימות</string>
+    <string name="code_bad">הקוד צריך להיות 6 ספרות, ופעמיים אותו קוד</string>
+    <string name="enter_code_title">כניסת מנהל</string>
+    <string name="wrong_code">קוד שגוי. נשארו %1$d ניסיונות</string>
+    <string name="locked">יותר מדי ניסיונות. אפשר לנסות שוב בעוד %1$d דקות</string>
+    <string name="ok">אישור</string>
+    <string name="cancel">ביטול</string>
+    <string name="menu_title">ניהול הטאבלט</string>
+    <string name="menu_reload">רענון המסך</string>
+    <string name="menu_wifi">הגדרות Wi-Fi</string>
+    <string name="menu_info">פרטי הטאבלט</string>
+    <string name="menu_change_code">החלפת קוד מנהל</string>
+    <string name="menu_exit">יציאה מהקיוסק</string>
+    <string name="menu_update">עדכון אפליקציה</string>
+    <string name="update_checking">בודק אם יש גרסה חדשה באתר…</string>
+    <string name="update_none_on_site">לא נמצאה גרסה באתר. נסו שוב מאוחר יותר</string>
+    <string name="update_current">האפליקציה מעודכנת (%1$s)</string>
+    <string name="update_ask">גרסה %1$s זמינה (מותקנת %2$s). להוריד ולהתקין? אנדרואיד יבקש אישור.</string>
+    <string name="update_allow">מאשרים \"התקנה מהאפליקציה הזו\", חוזרים, ולוחצים שוב על עדכון</string>
+    <string name="update_downloading">מוריד את העדכון…</string>
+    <string name="update_failed">העדכון נכשל: %1$s</string>
+    <string name="exited">הקיוסק כבוי עד שהאפליקציה תיפתח שוב</string>
+</resources>

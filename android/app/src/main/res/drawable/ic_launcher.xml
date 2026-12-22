@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- סמל: ריבוע נייבי עם G זהב, כמו favicon של האתר -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#15324a"
+        android:pathData="M18,10h72a8,8 0,0 1,8 8v72a8,8 0,0 1,-8 8h-72a8,8 0,0 1,-8 -8v-72a8,8 0,0 1,8 -8z" />
+    <path
+        android:fillColor="#c79a37"
+        android:pathData="M54,26a28,28 0,1 0,28 28h-26v10h14a18,18 0,1 1,-3 -21l7,-7a28,28 0,0 0,-20 -10z" />
+</vector>

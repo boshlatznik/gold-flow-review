@@ -1,0 +1,361 @@
+# בדיקות לכל Pull Request (מפרט 02, 22.11.2026). deployment-checks.yml רץ רק אחרי ש־Vercel כבר בנה (ובזבז דקות בנייה) ולא רץ על PR;
+# כאן הבדיקה רצה לפני המיזוג. הבדיקה הנדרשת בהגדרות הענף: "ci / checks" (שם העבודה למטה, אל תשנו אותו: חוקי הענף וה־release מצביעים עליו).
+#   tsc, eslint על src, npm test, בנייה (בלי מיגרציות ובלי DB), test:build, ובדיקות מסד ממוקדות (PGlite, לא נוגעות ב־Neon)
+#   לפי הקבצים ששונו (scripts/ci-select-tests.mjs). החבילה המלאה רצה לפני כל קידום ל־main (release.yml) ובליל שישי.
+# מפרט 02b (23.11.2026): הבדיקה רצה על כל PR אל main כבר עכשיו, לא רק אל next, ועל כל push ל־main/next (מכאן רואים אם main נשבר).
+#   הענף next ו־release.yml ממתינים עד שתור ה־PR מתרוקן. הדרישה ב־main (ruleset) היא שלב בעלים: ראו CONTRIBUTING.md.
+# בלי סודות. migrate.yml לא נכנס לכאן: הוא פעולה ידנית.
+# תוכנית ה־CI, PR1 (בעלים דרך CTO, 24.11.2026): הבדיקות רצות כעבודות במקביל, והבנייה פעם אחת — test:build בודק את אותה בנייה
+#   (GF_BUILT_OUTPUT) ולא בונה שוב. "ci / checks" נשארת הבדיקה הנדרשת: היא מחכה לכל העבודות ונכשלת אם אחת מהן לא עברה.
+name: ci
+
+on:
+  pull_request:
+    branches: [next, main]
+    # labeled / unlabeled: שער הסוכנים (agent) נפתח בתווית, אז שינוי תווית מריץ שוב
+    # ready_for_review / converted_to_draft (CTO 1.12, CI round 2): a draft runs select (with the agent gate) and types only; marking it ready
+    # runs everything, DB tests included, on the head it has then. "ci / checks" stays red on a draft, so a draft can never pass the gate
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review, converted_to_draft]
+  push:
+    branches: [next, main]
+
+permissions:
+  contents: read
+
+# ריצה ישנה של אותו PR מתבטלת כשנדחף קומיט חדש (חיסכון בדקות). push ל־main / next לא מתבטל לעולם: כל קומיט שם נבדק עד הסוף
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Where jobs run (the owner 14.12.2026): a job with runs-on CI_RUNS_ON runs on GitHub-hosted ubuntu-latest while the repository variable is unset,
+# and on the plant's own runner (GOLD FLOW Server role "CI runner") when it is ["self-hosted","gold-ci"]. Those jobs use no secret, no sudo
+# and no Windows: scripts/ci-runner-routing.mjs holds them to that (npm test).
+jobs:
+  # חיסכון בדקות (the owner 30.11, "לבצע את החיסכון"): types + lint + unit + build + test:build בעבודה אחת — checkout, setup-node ו־npm ci פעם אחת
+  # במקום שלוש, ועיגול לדקה פעם אחת. רצה רק כשהשינוי נוגע בקוד: PR של תיעוד בלבד (select: code=false) מדלג עליה, ו־"ci / checks" עדיין מדווחת.
+  # a draft (the owner 13.12, code review: "כן"): types only, a fast first answer on every push. Lint, unit tests and the build run once the PR
+  # is marked ready, together with the DB shards; "ci / checks" is red on a draft anyway
+  static:
+    name: types, lint and build
+    needs: select
+    if: needs.select.outputs.code == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Jerusalem
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Types
+        run: npx tsc --noEmit
+      # eslint על src, כמו deployment-checks: בקבצי הבדיקות עוד יש שגיאות ישנות, ו־eslint . היה נכשל בהן
+      - name: Lint (site code)
+        if: needs.select.outputs.draft != 'true'
+        run: npx eslint src
+      - name: Unit tests
+        if: needs.select.outputs.draft != 'true'
+        run: npm test
+      # בנייה בלי db:check ובלי סודות (בלי Sentry): אין כאן DATABASE_URL. זו גם הבנייה ש־test:build בודק
+      - name: Build
+        if: needs.select.outputs.draft != 'true'
+        env:
+          NODE_ENV: production
+        run: PATH="$PWD/node_modules/.bin:$PATH" node scripts/with-app-env.mjs vite build
+      - name: Build tests (on this build)
+        if: needs.select.outputs.draft != 'true'
+        env:
+          GF_BUILT_OUTPUT: .vercel/output
+        run: npm run test:build
+
+  # תוכנית ה־CI, PR2: מחלקת ה־PR מהקבצים ששונו (scripts/ci-classify.mjs) והאזורים שלהם (scripts/ci-areas.mjs). מיגרציה וקבצים משותפים —
+  # החבילה המלאה, מפוצלת ל־4 לפי זמנים שנמדדו (scripts/ci-timings.json); כל השאר — סט הבטיחות, מה שהקבצים מצביעים עליו והאזורים שלהם.
+  # תווית "hotfix" (או כותרת "hotfix:") רק מצמצמת, ותווית "full-ci" מריצה הכל. משתנה המאגר CI_SELECT_MODE=legacy מחזיר את הבחירה הקודמת
+  select:
+    name: select DB tests
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    # actions: read — on a push, scripts/ci-reuse.mjs reads the merged PR's DB shard results (jobs and their small artifacts)
+    permissions:
+      contents: read
+      actions: read
+      # pull-requests: read — the PR's draft state as it is now, not as it was when the event was queued (see the Draft? step)
+      pull-requests: read
+    outputs:
+      shards: ${{ steps.select.outputs.shards }}
+      code: ${{ steps.select.outputs.code }}
+      server: ${{ steps.select.outputs.server }}
+      kiosk: ${{ steps.select.outputs.kiosk }}
+      draft: ${{ steps.draft.outputs.draft }}
+      agent: ${{ steps.agent.outcome }}
+    steps:
+      # the state now, read from the API: the event's payload is the state when the event was queued. A PR marked ready a few seconds
+      # after a push (before GitHub rebuilt its merge ref) got no ready run, and the push's run said "draft" (#323, 1.12). The payload
+      # is only the fallback when the API can't be read
+      - name: Draft?
+        id: draft
+        env:
+          DRAFT_EVENT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'true' || 'false' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DRAFT="$DRAFT_EVENT"
+          if [ -n "$PR_NUMBER" ]; then
+            live=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.draft' 2>/dev/null || true)
+            if [ "$live" = "true" ] || [ "$live" = "false" ]; then DRAFT="$live"; fi
+          fi
+          echo "draft=$DRAFT" >> "$GITHUB_OUTPUT"
+          if [ "$DRAFT" = "true" ]; then echo "### Draft: the DB tests run when the PR is marked ready for review" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      # שער הסוכנים (CTO 25.11.2026, scripts/agent-gate.mjs): המחשבים במפעל מורידים את הסקריפטים שלהם מהאתר לבד (run.ps1 מוריד את hash-sync.ps1
+      # לפני כל ריצה; סוכן ההדפסה, hash-query והמחבר מחליפים את עצמם), ולכן מיזוג של שינוי בקובץ כזה הוא ההתקנה. PR שנוגע בהם עובר רק עם
+      # התווית agent-approved (אחרי "כן" של הבעלים, מצוטט בגוף ה־PR) ועם מספר גרסה שעלה בכל סקריפט ששונה.
+      # A step of select since 13.12 (code review: its own job cost a billed minute on every run). continue-on-error: a red gate does not
+      # stop the selection or the tests; "ci / checks" fails on it (AGENT below)
+      - name: Scripts of the plant's computers need the owner's yes and a raised version
+        id: agent
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_LABELS: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.labels.*.name) || '' }}
+          # the owner's quoted yes (gold-flow-server once it is fetched): read from the environment, never pasted into the script
+          PR_BODY: ${{ github.event_name == 'pull_request' && github.event.pull_request.body || '' }}
+        run: |
+          base="$BASE_SHA"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="origin/main"; fi
+          # בלי צינור: קוד היציאה של השער הוא קוד היציאה של השלב
+          code=0
+          node scripts/agent-gate.mjs "$base" > gate.txt 2>&1 || code=$?
+          cat gate.txt
+          cat gate.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      # a migration main already carries may have run on production (the runner tracks file names): it stays byte-identical (CTO 1.12)
+      - name: Applied migrations unchanged
+        run: node scripts/migrations-frozen.mjs origin/main
+      - name: Class, areas and DB tests for the changed files
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          CI_SELECT_MODE: ${{ vars.CI_SELECT_MODE }}
+          CI_AREA_FANOUT: ${{ vars.CI_AREA_FANOUT }}
+          # ב־PR בלבד: תיעוד בלבד = בלי עבודות כבדות. ב־push ל־main הכול רץ כרגיל
+          CI_DOCS_SKIP: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$BASE_SHA"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="origin/main"; fi
+          node scripts/ci-select-tests.mjs "$base" --json > select.json 2>>"$GITHUB_STEP_SUMMARY"
+          # a push (the merge of a PR): the DB test files that PR's shards already passed on this exact tree don't run twice (CTO 1.12,
+          # audit PR-1). Any doubt runs the whole selection. The nightly full suite still runs every test.
+          if [ "$EVENT" = "push" ]; then node scripts/ci-reuse.mjs apply select.json 2>>"$GITHUB_STEP_SUMMARY"; fi
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("select.json", "utf8"));
+            const fs = require("fs");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${r.summary}\n\n${r.reason}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `shards=${JSON.stringify(r.shards)}\ncode=${r.docsOnly ? "false" : "true"}\nserver=${r.server ? "true" : "false"}\nkiosk=${r.kiosk ? "true" : "false"}\n`);
+          '
+
+  db:
+    name: DB tests ${{ matrix.shard }}/${{ matrix.of }}
+    needs: select
+    # an empty matrix (a docs-only change selects no DB test) is a FAILED job on GitHub, not a skipped one, and "ci / checks" went red
+    # on every docs PR (#287, 1.12). Skip the job instead: "ci / checks" accepts a skipped db when the selection had no shard.
+    # a draft runs no DB shard (CTO 1.12): its "ci / checks" is red until it is marked ready, which runs them on the final head
+    if: needs.select.outputs.shards != '[]' && needs.select.outputs.draft != 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.shards) }}
+    env:
+      TZ: Asia/Jerusalem
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: DB tests (PGlite)
+        timeout-minutes: 15 # a shard runs 4-11 min; a hang is also cut per file by scripts/run-db-tests.mjs (no output for 4 min -> killed and named)
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          echo "### DB tests ${{ matrix.shard }}/${{ matrix.of }} (~${{ matrix.seconds }} s recorded): $TESTS" >> "$GITHUB_STEP_SUMMARY"
+          # shellcheck disable=SC2086
+          # scripts/run-db-tests.mjs: one process per file, in order (= --test-concurrency=1), with --test-force-exit (PGlite leaves a 10 s timer
+          # of its own, and every file waited for it after its last test), --test-timeout per test, a kill + name for a file that hangs, and one
+          # rerun of a file whose Node process crashed (jit_page.has_value(), a signal) — never of a file that reported a failing test
+          node scripts/run-db-tests.mjs $TESTS
+      # what this shard passed, and on which tree: the push of the merge reuses it when the tree is the same (scripts/ci-reuse.mjs)
+      - name: Record the tests this shard passed
+        if: github.event_name == 'pull_request'
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: node scripts/ci-reuse.mjs record "$TESTS" > db-passed.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: db-passed-${{ matrix.shard }}-of-${{ matrix.of }}
+          path: db-passed.json
+          retention-days: 3
+          overwrite: true
+
+  # GOLD FLOW Server (docs/specs/gold-flow-server.md §12 stage 1): the Node core's tests on Linux — config without BOM, logs and redaction,
+  # the module supervisor, and the esbuild bundle (one file per module, reproducible, no native addon, registry sources only). Only when
+  # gold-flow-server/ changed (select: server=true). esbuild comes from the folder's own lockfile, installed without install scripts.
+  server-core:
+    name: GOLD FLOW Server core (Linux)
+    needs: select
+    if: needs.select.outputs.server == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      - name: Core tests
+        run: |
+          npm ci --prefix gold-flow-server/app --ignore-scripts --no-audit --no-fund
+          node --test "gold-flow-server/test/*.test.mjs"
+
+  # GOLD FLOW Server, the C# host (docs/specs/gold-flow-server.md §12 stage 1) on a Windows runner: build it (.NET Framework 4.8, NuGet lock
+  # files in locked mode), then its tests — DACL check, config without BOM, the Job Object (Node children die with it), the status pipe and
+  # its ACL, the Event Log source, and a real service installed with sc.exe that runs the bundled core and is stopped and killed.
+  # Then the MSIX package (the installer stage, the owner 1.12: for the Microsoft Store) on the same runner, so nothing is built twice: build it,
+  # sign a copy with a throwaway certificate, install it silently, run the first-run setup silently against a stand-in of the site on
+  # 127.0.0.1, the self-test in Hebrew and English, and uninstall it cleanly (gold-flow-server/installer/ci-install-test.ps1).
+  # Nothing is published and nothing reaches any computer but this runner.
+  # Windows minutes cost double: the job runs only when gold-flow-server/ changed (select: server=true, scripts/ci-classify.mjs serverChanged).
+  server-host:
+    name: GOLD FLOW Server host and MSIX install (Windows)
+    needs: select
+    if: needs.select.outputs.server == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      - name: Bundle the Node core (esbuild)
+        working-directory: gold-flow-server/app
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs
+      - name: Build the host and its tests
+        run: |
+          dotnet restore gold-flow-server/host/tests/GoldFlowServer.Host.Tests.csproj --locked-mode
+          dotnet build gold-flow-server/host/tests/GoldFlowServer.Host.Tests.csproj -c Release --no-restore
+      - name: Host tests (as administrator; installs and removes a test service)
+        shell: pwsh
+        run: |
+          $env:GF_REQUIRE_WINDOWS = "1"
+          $env:GF_TEST_NODE = (Get-Command node).Source
+          $env:GF_TEST_APP_DIR = (Resolve-Path gold-flow-server/app/dist).Path
+          $env:GF_TEST_HOST_EXE = (Resolve-Path gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe).Path
+          & gold-flow-server/host/tests/bin/Release/net48/GoldFlowServer.Host.Tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the MSIX package
+        shell: pwsh
+        run: >
+          ./gold-flow-server/installer/build-msix.ps1
+          -HostExe gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe
+          -AppDist gold-flow-server/app/dist
+          -NodeExe (Get-Command node).Source
+          -Out "$env:RUNNER_TEMP/GoldFlowServer.msix"
+          -Publisher "CN=GOLD FLOW Test"
+      - name: Install, set up, self-test and uninstall the MSIX (as administrator)
+        shell: pwsh
+        run: ./gold-flow-server/installer/ci-install-test.ps1 -Msix "$env:RUNNER_TEMP/GoldFlowServer.msix" -Publisher "CN=GOLD FLOW Test"
+      # the install for a Windows that can't take the MSIX (Server 2019: a packaged service needs 19041; the owner 13.12.2026)
+      - name: Build, install, update over itself and uninstall the classic zip (as administrator)
+        shell: pwsh
+        run: |
+          ./gold-flow-server/installer/build-classic.ps1 -HostExe gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe -AppDist gold-flow-server/app/dist -NodeExe (Get-Command node).Source -Out "$env:RUNNER_TEMP/GoldFlowServer-classic.zip"
+          ./gold-flow-server/installer/ci-classic-test.ps1 -Zip "$env:RUNNER_TEMP/GoldFlowServer-classic.zip"
+      # the site's download package (server-release.yml): the same signing, so a release never meets it first. Nothing is uploaded
+      - name: Sign the download package with a key deleted right after (scripts/server-msix-sign.ps1)
+        shell: pwsh
+        run: ./scripts/server-msix-sign.ps1 -Msix "$env:RUNNER_TEMP/GoldFlowServer.msix" -Subject "CN=GOLD FLOW Test" -OutDir "$env:RUNNER_TEMP/download"
+
+  # The entrance QR displays (attendance-kiosk/): the XP exe is built with Mono's C# compiler against the pinned .NET 2.0 reference assemblies
+  # (C# 2.0 syntax enforced), and the exe's code generator + QR encoder and kiosk.html (ES3, IE8) must both give the contract's golden codes,
+  # the same matrix, and a QR a decoder (jsQR) reads back to the exact URL. Linux, a few minutes: only when attendance-kiosk/ or
+  # public/attendance-kiosk/ changed (select: kiosk=true, scripts/ci-classify.mjs kioskChanged). The merge itself is held by the agent gate.
+  attendance-kiosk:
+    name: attendance kiosk (mono build + QR decode)
+    needs: select
+    if: needs.select.outputs.kiosk == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      - name: Mono compiler
+        run: sudo apt-get install -y --no-install-recommends mono-mcs mono-runtime unzip
+      - name: Test dependencies (a QR decoder and a JavaScript parser, from the folder's own lockfile)
+        run: npm ci --prefix attendance-kiosk --ignore-scripts --no-audit --no-fund
+      - name: Chromium for the page test (kiosk.html must also work in a current browser)
+        run: npx --prefix attendance-kiosk playwright install --with-deps chromium
+      - name: Kiosk tests
+        env:
+          GF_REQUIRE_MONO: "1"
+          GF_REQUIRE_BROWSER: "1"
+        run: node --test "attendance-kiosk/test/*.test.mjs"
+
+  # הבדיקה הנדרשת בהגדרות הענף. אל תשנו את השם: חוקי הענף וה־release מצביעים עליו. עוברת רק כשכל העבודות למעלה עברו
+  checks:
+    name: ci / checks
+    if: always()
+    needs: [static, select, db, server-core, server-host, attendance-kiosk]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          SHARDS: ${{ needs.select.outputs.shards }}
+          CODE: ${{ needs.select.outputs.code }}
+          SERVER: ${{ needs.select.outputs.server }}
+          KIOSK: ${{ needs.select.outputs.kiosk }}
+          DRAFT: ${{ needs.select.outputs.draft }}
+          AGENT: ${{ needs.select.outputs.agent }}
+        run: |
+          echo "$RESULTS" | node -e '
+            const needs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            // a selection with no DB test leaves the DB job skipped: that passes, but only then
+            const noDb = process.env.SHARDS === "[]" && needs.select?.result === "success";
+            // a docs-only PR (select says code=false) skips the static job; that passes only then, with the selection itself green
+            const noCode = process.env.CODE === "false" && needs.select?.result === "success";
+            // the Windows job of GOLD FLOW Server runs only when gold-flow-server/ changed; skipped passes only when the selection said so
+            const noServer = process.env.SERVER !== "true" && needs.select?.result === "success";
+            // the kiosk job runs only when attendance-kiosk/ changed; skipped passes only when the selection said so
+            const noKiosk = process.env.KIOSK !== "true" && needs.select?.result === "success";
+            // a draft never passes: its DB tests have not run. Marking it ready for review runs them, and only that run can turn this green
+            if (process.env.DRAFT === "true") {
+              for (const [name, j] of Object.entries(needs)) console.log(`${name}: ${j.result}`);
+              console.error("draft: the DB tests run when the PR is marked ready for review; ci / checks stays red until then");
+              process.exit(1);
+            }
+            const bad = Object.entries(needs).filter(([name, j]) => j.result !== "success" && !(name === "db" && noDb && j.result === "skipped") && !(name === "static" && noCode && j.result === "skipped") && !((name === "server-host" || name === "server-core") && noServer && j.result === "skipped") && !(name === "attendance-kiosk" && noKiosk && j.result === "skipped"));
+            // the agent gate is a step of select (continue-on-error): anything but success is red
+            if (process.env.AGENT !== "success") bad.push(["agent gate", { result: process.env.AGENT || "missing" }]);
+            for (const [name, j] of Object.entries(needs)) console.log(`${name}: ${j.result}`);
+            if (bad.length) { console.error(`failed: ${bad.map(([n, j]) => `${n} (${j.result})`).join(", ")}`); process.exit(1); }
+          '

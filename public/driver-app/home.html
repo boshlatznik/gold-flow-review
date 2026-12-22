@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GOLD FLOW נהג</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  /* GOLD FLOW נהג 2.0 (בעלים 16.11): המפה במרכז, התחנה הבאה למטה, כל השאר במגע אחד */
+  :root { --navy:#15324A; --navy2:#0F2436; --gold:#D9AD4B; --gold-ink:#7D5C12; --gold-tint:#FBF5E6; --ink:#0F1B2D; --text:#344054; --muted:#3F4856; --line:#E3E7EE; --bg:#F7F8FA; --ok:#14603A; --ok-tint:#E8F5EE; --hold:#B4372B; --hold-tint:#FDEEEE; --blue:#1B6FD8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #E9ECEF; color: var(--ink); font: 400 16px/1.4 system-ui, "Segoe UI", Roboto, "Noto Sans Hebrew", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #map { position: absolute; inset: 0; }
+  #nomap { position: absolute; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; color: var(--muted); background: linear-gradient(#EEF1F4, #E3E7EC); }
+  /* פס עליון */
+  #top { position: absolute; top: 0; inset-inline: 0; padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 5; }
+  #top > * { pointer-events: auto; }
+  .bar { display: flex; gap: 8px; align-items: stretch; }
+  .day { flex: 1; background: var(--navy); color: #fff; border-radius: 18px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 8px 20px rgba(15,27,45,.28); min-height: 60px; }
+  .day small { display: block; font-size: 13px; color: #B9C3D2; }
+  .day b { font-size: 19px; font-weight: 800; }
+  .day .end b { color: var(--gold); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #9AA6B6; margin-inline-end: 6px; vertical-align: middle; }
+  .dot.on { background: #4ADE80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+  .round { width: 60px; min-height: 60px; border: 0; border-radius: 18px; background: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(15,27,45,.2); }
+  .banner { border-radius: 14px; padding: 10px 14px; font-weight: 700; display: flex; gap: 10px; align-items: center; justify-content: space-between; box-shadow: 0 6px 16px rgba(15,27,45,.15); }
+  .banner.hold { background: var(--hold); color: #fff; }
+  .banner.gold { background: var(--gold-tint); color: var(--ink); border: 2px solid var(--gold); }
+  .banner.gold button, .banner.wait button { background: var(--navy); color: #fff; }
+  .drive { background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; margin-top: 10px; }
+  .banner button { border: 0; border-radius: 10px; background: rgba(255,255,255,.92); color: var(--ink); font-weight: 800; min-height: 44px; padding: 0 14px; white-space: nowrap; }
+  #center { position: absolute; inset-inline-start: 14px; bottom: calc(var(--sheet, 300px) + 14px); z-index: 4; border-radius: 50%; width: 56px; min-height: 56px; }
+  /* סמנים */
+  .pin { display: flex; flex-direction: column; align-items: center; transform: translateY(-6px); }
+  .pin .tag { display: flex; align-items: center; gap: 6px; background: var(--navy); color: #fff; border: 2px solid #fff; border-radius: 16px; padding: 3px 9px 3px 4px; font-weight: 800; font-size: 14px; white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,.25); direction: rtl; }
+  .pin .n { width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 13px; }
+  .pin .stem { width: 2px; height: 9px; background: var(--navy); }
+  .pin.next .tag { background: var(--gold); color: #1C1A12; font-size: 16px; padding: 5px 11px 5px 5px; }
+  .pin.next .n { background: rgba(0,0,0,.12); width: 28px; height: 28px; }
+  .pin.next .stem { background: var(--gold); }
+  .pin.done .tag { background: var(--ok); }
+  .pin.done .stem { background: var(--ok); }
+  .me { width: 22px; height: 22px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(27,111,216,.22), 0 2px 6px rgba(0,0,0,.3); }
+  /* גיליון תחתון */
+  #sheet { position: absolute; inset-inline: 0; bottom: 0; z-index: 6; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(15,27,45,.2); display: flex; flex-direction: column; max-height: 88vh; transition: max-height .25s ease; }
+  #sheet.full { max-height: calc(100vh - 92px); }
+  .grip { border: 0; background: none; padding: 10px 0 4px; display: grid; place-items: center; width: 100%; min-height: 30px; }
+  .grip i { width: 44px; height: 5px; border-radius: 3px; background: #D0D5DD; }
+  #sheetBody { overflow: auto; padding: 0 16px 16px; }
+  .next-label { font-size: 15px; font-weight: 800; color: var(--gold-ink); letter-spacing: .02em; }
+  .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .who { font-size: 25px; font-weight: 800; line-height: 1.2; }
+  .addr { font-size: 18px; color: var(--text); margin-top: 2px; }
+  .eta { text-align: left; white-space: nowrap; }
+  .eta b { display: block; font-size: 36px; font-weight: 800; line-height: 1; }
+  .eta span { font-size: 14px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { background: #F2F4F7; border-radius: 999px; padding: 5px 11px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .chip.ok { background: var(--ok-tint); color: var(--ok); }
+  .chip.warn { background: var(--hold-tint); color: var(--hold); }
+  .note { margin-top: 10px; background: var(--gold-tint); border-radius: 14px; padding: 10px 12px; font-size: 15px; }
+  .note b { color: var(--gold-ink); margin-inline-end: 4px; }
+  .warn-line { margin-top: 8px; color: var(--hold); font-weight: 700; font-size: 14px; }
+  .actions { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn { min-height: 62px; border-radius: 16px; border: 1px solid #D0D5DD; background: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; white-space: nowrap; }
+  .btn.gold { background: var(--gold); border-color: var(--gold); color: #1C1A12; font-size: 19px; }
+  .actions .btn.gold svg { display: none; }
+  .btn.navy { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn.call { color: var(--ok); }
+  .btn:disabled { opacity: .45; }
+  .btn svg { flex: none; }
+  .row-links { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
+  .link { border: 0; background: #F2F4F7; border-radius: 12px; min-height: 58px; padding: 0 8px; font-weight: 800; font-size: 15px; color: var(--navy); flex: 1; white-space: nowrap; }
+  /* רשימת התחנות */
+  .list-title { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 4px; }
+  .list-title b { font-size: 21px; }
+  .list-title span { color: var(--muted); font-size: 14px; }
+  .stop { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EAECF0; width: 100%; text-align: start; background: none; border-inline: 0; border-top: 0; }
+  .stop .num { flex: none; width: 40px; height: 40px; font-size: 17px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .stop.next { background: var(--gold-tint); border-radius: 14px; border: 3px solid var(--gold-ink); padding: 12px 10px; margin: 6px 0; }
+  .stop.next .num { background: var(--gold); color: #1C1A12; }
+  .stop.done { opacity: .58; }
+  .row { display: flex; align-items: stretch; gap: 8px; border-bottom: 1px solid #EAECF0; }
+  .row .stop { border-bottom: 0; flex: 1; }
+  .row.nexting { background: var(--gold-tint); border-radius: 14px; border: 3px solid var(--gold-ink); margin: 6px 0; padding-inline-end: 6px; }
+  .row.nexting .stop { padding-inline-start: 10px; }
+  .row.nexting .num { background: var(--gold); color: #1C1A12; }
+  .up { flex: none; align-self: center; width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-weight: 800; font-size: 14px; line-height: 1.1; }
+  .banner.wait { background: #EEF3FB; color: var(--ink); border: 2px solid var(--blue); }
+  .stop.done .num { background: var(--ok); }
+  .stop .main { flex: 1; min-width: 0; }
+  .stop .line1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 19px; }
+  .stop .line2 { color: var(--text); font-size: 16px; margin-top: 2px; }
+  .stop .line3 { color: var(--gold-ink); font-size: 15px; margin-top: 2px; }
+  /* מסכים מלאים */
+  .page { position: absolute; inset: 0; z-index: 20; background: var(--bg); display: none; flex-direction: column; }
+  .page.open { display: flex; }
+  .page header { background: var(--navy); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .page header b { font-size: 20px; }
+  .page header small { display: block; color: #B9C3D2; font-size: 14px; }
+  .page header button { border: 0; border-radius: 12px; background: #fff; color: var(--navy); min-height: 46px; padding: 0 16px; font-weight: 800; }
+  .page .body { flex: 1; overflow-x: hidden; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  /* שום דבר בדף לא רחב מהטלפון (נהג 18.11: מסך הטעינה נחתך בצד) */
+  .page .body > * { min-width: 0; max-width: 100%; }
+  .page input { min-width: 0; }
+  .card { background: #fff; border: 1px solid #EAECF0; border-radius: 18px; padding: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+  .person { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .person b { font-size: 19px; display: block; }
+  .callbtn { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--ok); display: grid; place-items: center; flex: none; }
+  .doc { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F2F4F7; font-size: 16px; }
+  .doc:last-child { border-bottom: 0; }
+  .doc b { font-size: 17px; }
+  .big { min-height: 74px; font-size: 21px; border-radius: 18px; }
+  .tabs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); background: #EAECF0; border-radius: 14px; padding: 4px; }
+  .tabs button { border: 0; border-radius: 11px; min-height: 48px; background: transparent; font-weight: 700; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .cust { font-weight: 800; font-size: 18px; display: flex; justify-content: space-between; }
+  .pal { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #F2F4F7; font-size: 16px; }
+  .pal:last-child { border-bottom: 0; }
+  .pal input { width: 26px; height: 26px; accent-color: var(--navy); flex: none; }
+  .pal .what { flex: 1; }
+  .pal .what small { display: block; color: var(--muted); font-size: 14px; }
+  .sticky { background: #fff; box-shadow: 0 -6px 18px rgba(15,27,45,.12); padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+  .state { font-size: 14px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+  .state.sent { background: var(--ok-tint); color: var(--ok); }
+  .state.open { background: var(--gold-tint); color: var(--gold-ink); }
+  .x { border: 0; background: #F2F4F7; border-radius: 12px; min-height: 52px; min-width: 76px; padding: 0 14px; font-weight: 700; }
+  /* ספירה */
+  #countDlg { position: absolute; inset: 0; z-index: 40; background: rgba(15,27,45,.55); display: none; align-items: flex-end; }
+  #countDlg.open { display: flex; }
+  .dlg { background: #fff; width: 100%; border-radius: 24px 24px 0 0; padding: 20px 16px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .dlg h2 { margin: 0; font-size: 22px; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .stepper button { width: 72px; height: 72px; border-radius: 50%; border: 0; background: #F2F4F7; font-size: 34px; font-weight: 800; }
+  .stepper output { font-size: 56px; font-weight: 800; min-width: 110px; text-align: center; }
+  #toast { position: absolute; z-index: 50; inset-inline: 16px; top: 90px; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; opacity: 0; transform: translateY(-10px); transition: .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: none; }
+  #toast.ok { background: var(--ok); }
+  #toast.bad { background: var(--hold); }
+  .maplibregl-ctrl-attrib { font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="map" dir="ltr" role="img" aria-label="מפת המסלול של היום"></div>
+<div id="nomap"><div><b>המפה לא נטענה</b><br>אין קליטה כרגע. התחנות והזמנים כאן לפי הסידור האחרון.</div></div>
+
+<div id="top">
+  <div class="bar">
+    <div class="day">
+      <div><small id="truck"><span class="dot" id="recDot"></span>…</small><b id="progress">טוען…</b></div>
+      <div class="end" style="text-align:left"><small>סיום משוער</small><b id="endAt">—</b></div>
+    </div>
+    <button class="round" id="settingsBtn" type="button" aria-label="הגדרות">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#15324A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+  <div id="banners"></div>
+</div>
+
+<button class="round" id="center" type="button" aria-label="מרכוז על המשאית">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1B6FD8" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/></svg>
+</button>
+
+<section id="sheet" aria-label="התחנות">
+  <button class="grip" id="grip" type="button" aria-label="פתיחת כל התחנות"><i></i></button>
+  <div id="sheetBody"></div>
+</section>
+
+<!-- תחנה -->
+<section class="page" id="stopPage" aria-label="תחנה">
+  <header><div><small id="spLabel"></small><b id="spWho"></b><small id="spAddr"></small></div><button type="button" data-close>למפה</button></header>
+  <div class="body" id="spBody"></div>
+</section>
+
+<!-- טעינה -->
+<!-- מחר, לקריאה בלבד (בעלים 18.11) -->
+<section class="page" id="tomorrowPage" aria-label="הסידור של מחר">
+  <header><div><b>מחר</b><small id="tomorrowSub">טוען…</small></div><button type="button" data-close>חזרה</button></header>
+  <div class="body" id="tomorrowBody"></div>
+</section>
+
+<section class="page" id="loadPage" aria-label="טעינה למשאית">
+  <header><div><b>טעינה למשאית</b><small>התעודה יוצאת אחרי אישור המשרד</small></div><button type="button" data-close>למפה</button></header>
+  <div class="body">
+    <div class="tabs" role="tablist" aria-label="איך מוסיפים">
+      <button type="button" role="tab" id="tabScan" aria-selected="true">סריקת משטחים</button>
+      <button type="button" role="tab" id="tabWait" aria-selected="false">ממתין למשלוח</button>
+    </div>
+    <div id="waitPane"></div>
+    <div id="scanPane" hidden>
+      <button class="btn gold big" type="button" id="scanPallet" style="width:100%">סריקת שלט של משטח</button>
+      <p style="color:var(--muted);font-size:15px;margin:8px 2px 0">כל סריקה מוסיפה את המשטח לטיוטה של ההזמנה שלו. אפשר גם להקליד מספר משטח.</p>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="typed" inputmode="text" placeholder="245353/2" aria-label="מספר משטח" style="flex:1;min-width:0;width:100%;min-height:52px;border:1px solid #D0D5DD;border-radius:14px;padding:0 12px;font-size:18px;direction:ltr;text-align:right"><button class="btn navy" type="button" id="typedAdd" style="flex:none;min-width:88px">הוספה</button></div>
+    </div>
+    <div id="draftsPane"></div>
+  </div>
+  <div class="sticky" id="loadBar"></div>
+</section>
+
+<!-- ספירת משטחים -->
+<div id="countDlg" role="dialog" aria-modal="true" aria-labelledby="countTitle">
+  <div class="dlg">
+    <h2 id="countTitle">ספירת משטחים על המשאית</h2>
+    <p style="margin:0;font-size:16px" id="countText"></p>
+    <div class="stepper"><button type="button" id="minus" aria-label="פחות">−</button><input id="countVal" type="number" inputmode="numeric" min="0" max="999" placeholder="?" aria-label="כמה משטחים ספרת" style="width:130px;font-size:52px;font-weight:800;text-align:center;border:0;border-bottom:3px solid var(--navy);background:transparent;color:var(--ink)"><button type="button" id="plus" aria-label="יותר">+</button></div>
+    <button class="btn gold big" type="button" id="countOk">ספרתי, אישור</button>
+    <button class="link" type="button" id="countLater">אחר כך</button>
+  </div>
+</div>
+
+<div id="askDlg" role="dialog" aria-modal="true" aria-labelledby="askText" style="position:absolute;inset:0;z-index:45;background:rgba(15,27,45,.55);display:none;align-items:flex-end">
+  <div class="dlg"><h2 id="askText" style="font-size:20px"></h2><button class="btn gold big" type="button" id="askYes">להמשיך</button><button class="link" type="button" id="askNo">ביטול</button></div>
+</div>
+<div id="pickDlg" role="dialog" aria-modal="true" aria-labelledby="pickTitle" style="position:absolute;inset:0;z-index:45;background:rgba(15,27,45,.55);display:none;align-items:flex-end">
+  <div class="dlg"><h2 id="pickTitle" style="font-size:20px"></h2><div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div><button class="link" type="button" onclick="document.getElementById('pickDlg').style.display='none'">ביטול</button></div>
+</div>
+<!-- מסירה חלקית (LOGIX שלב 3): רק כשהמשרד הדליק למשאית הזו (plan.logix.partial) -->
+<div id="addrDlg" role="dialog" aria-modal="true" aria-labelledby="addrTitle" style="position:absolute;inset:0;z-index:46;background:rgba(15,27,45,.55);display:none;align-items:flex-end">
+  <div class="dlg" style="max-height:88vh;overflow:auto"><h2 id="addrTitle" style="font-size:20px"></h2><div id="addrList" style="display:flex;flex-direction:column;gap:8px"></div><div id="addrFind" style="display:flex;flex-direction:column;gap:8px"><input id="addrQ" type="search" autocomplete="off" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><div id="addrFound" style="display:flex;flex-direction:column;gap:8px" aria-live="polite"></div><a id="addrWaze" class="link" target="_blank" rel="noreferrer" style="display:none"></a></div><button class="btn" type="button" id="addrNew"></button><div id="addrForm" style="display:none;flex-direction:column;gap:8px"><input id="addrStreet" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><input id="addrCity" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><input id="addrContact" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><input id="addrPhone" inputmode="tel" dir="ltr" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><input id="addrNote" style="min-height:48px;border:1px solid #D0D5DD;border-radius:12px;padding:0 10px;font-size:18px"><label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="addrKeep" checked style="width:22px;height:22px"><span id="addrKeepT"></span></label><button class="btn gold big" type="button" id="addrSave"></button></div><button class="link" type="button" id="addrCancel"></button></div>
+</div>
+<div id="partialDlg" role="dialog" aria-modal="true" aria-labelledby="partialTitle" style="position:absolute;inset:0;z-index:45;background:rgba(15,27,45,.55);display:none;align-items:flex-end">
+  <div class="dlg" style="max-height:85vh;overflow:auto"><h2 id="partialTitle" style="font-size:20px">מסירה חלקית</h2><p style="margin:0;font-size:15px;color:var(--muted)">כמה נמסר בפועל מכל שורה, ולמה פחות. היתרה חוזרת למלאי אחרי החתימה.</p><div id="partialList" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div><button class="btn gold big" type="button" id="partialOk">שמירה, ואז חתימה</button><button class="link" type="button" id="partialClear">הכול נמסר (ביטול)</button><button class="link" type="button" onclick="document.getElementById('partialDlg').style.display='none'">סגירה</button></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+"use strict";
+var D = window.Driver;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function clock(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }); }
+function pal(n) { return Number(n) === 1 ? "משטח אחד" : n + " משטחים"; }
+function hoursText(h) { return String(h || "").replace(/(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})/g, "$1 עד $2"); }
+function ltr(v) { return '<bdi dir="ltr">' + esc(v) + "</bdi>"; }
+function ask(text, then) { $("askText").textContent = text; $("askDlg").style.display = "flex"; $("askYes").onclick = function () { $("askDlg").style.display = "none"; then(); }; $("askNo").onclick = function () { $("askDlg").style.display = "none"; }; }
+function minutesUntil(iso) { var t = Date.parse(iso); return isNaN(t) ? null : Math.round((t - Date.now()) / 60000); }
+function toast(text, kind) { var t = $("toast"); t.textContent = text; t.className = "show " + (kind || ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ""; }, 3200); }
+var ICON = {
+  call: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  nav: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
+  pen: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
+};
+
+/* ---------- גשר לטלפון ---------- */
+var calls = {}, seq = 0;
+function api(action, body) {
+  return new Promise(function (resolve) { var id = "r" + (++seq); calls[id] = resolve; D.api(id, action, JSON.stringify(body || {})); });
+}
+window.__driverReply = function (id, status, text) {
+  var fn = calls[id]; delete calls[id]; if (!fn) return;
+  var body = {}; try { body = text ? JSON.parse(text) : {}; } catch (e) { body = {}; }
+  fn({ status: status, body: body });
+};
+var scanWant = null;
+window.__driverScan = function (kind, text) { if (scanWant) { var f = scanWant; scanWant = null; f(kind, text); } };
+function scan(kind, then) { scanWant = then; D.scan(kind); }
+
+/* ---------- מצב ---------- */
+var plan = null, st = {}, nextIndex = -1, map = null, markers = [], me = null, lineOn = false, follow = true, lastPlanText = "";
+function readState() {
+  var raw = D.plan();
+  if (raw !== lastPlanText) { lastPlanText = raw; try { plan = raw ? JSON.parse(raw) : null; } catch (e) { plan = null; } }
+  try { st = JSON.parse(D.status() || "{}"); } catch (e) { st = {}; }
+  var today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  if (plan && plan.day && plan.day !== today) plan = null;
+}
+function stops() { return plan && plan.stops ? plan.stops : []; }
+function skipKey() { return "skip:" + (plan && plan.day ? plan.day : ""); }
+function skippedKeys() { try { return JSON.parse(localStorage.getItem(skipKey()) || "[]"); } catch (e) { return []; } }
+function setSkipped(keys) { try { localStorage.setItem(skipKey(), JSON.stringify(keys)); } catch (e) { /* בלי אחסון: הדילוג רק עד הסגירה */ } }
+var SKIP_REASONS = ["הלקוח ביקש מאוחר יותר", "אין גישה או חסום", "עדיף בסדר אחר", "אחר"];
+function skipStop(i) {
+  var x = stops()[i]; if (!x) return;
+  var dlg = $("pickDlg"), list = $("pickList");
+  $("pickTitle").textContent = "דילוג על " + x.customer + ": למה?";
+  list.innerHTML = SKIP_REASONS.map(function (r) { return '<button class="btn" type="button" style="width:100%">' + esc(r) + "</button>"; }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll("button"), function (b, k) { b.onclick = function () {
+    dlg.style.display = "none";
+    var keys = skippedKeys(); if (keys.indexOf(x.key) < 0) keys.push(x.key); setSkipped(keys);
+    api("skip", { codes: (x.codes || []).filter(Boolean), reason: SKIP_REASONS[k] });
+    $("stopPage").classList.remove("open");
+    toast("התחנה עברה לסוף. אפשר לחזור אליה מכל התחנות", "ok");
+    render(); drawMap(false);
+  }; });
+  dlg.style.display = "flex";
+}
+function acked(id) { try { return localStorage.getItem("ack:" + id) === "1"; } catch (e) { return false; } }
+function setAck(id) { try { localStorage.setItem("ack:" + id, "1"); } catch (e) { /* בלי אחסון: יוצג שוב */ } }
+function ack(id) { setAck(id); setSkipped([]); renderTop(); renderSheet(); drawMap(false); }
+/* הקדמת תחנה (בעלים 17.11: "אם מחליף מסלול יתקבל בקשה אוטומטית"): אצלך הסדר משתנה מיד, והמשרד מקבל בקשה */
+function moveUp(i) {
+  var s = stops(), j = -1;
+  for (var k = i - 1; k >= 0; k--) if (!s[k].done) { j = k; break; }
+  if (j < 0) return;
+  var x = s.splice(i, 1)[0];
+  s.splice(j, 0, x);
+  renderSheet(); drawMap(false);
+  api("reorder", { keys: s.map(function (y) { return y.key; }), reason: "" }).then(function (r) {
+    if (r.status === 200) { toast(x.customer + " הוקדם. המשרד קיבל בקשה", "ok"); refreshPlan(); }
+    else { toast(r.status === 0 ? "אין קליטה: השינוי לא נשלח" : "השינוי לא נשלח", "bad"); lastPlanText = ""; refreshPlan(); render(); }
+  });
+}
+/* גרסת הסידור (DISPATCH-V2): בפעם הראשונה רק נזכרים בה; אחר כך עלייה = המשרד שינה, ומציגים "המסלול עודכן" עד שהנהג מאשר שראה */
+function revKey() { return "rev:" + (plan && plan.day ? plan.day : ""); }
+function seenRev() { try { var v = localStorage.getItem(revKey()); return v === null ? null : Number(v); } catch (e) { return null; } }
+function routeUpdated() {
+  if (!plan) return false;
+  var rev = Number(plan.revision || 0), seen = seenRev();
+  if (seen === null) { try { localStorage.setItem(revKey(), String(rev)); } catch (e) { /* בלי אחסון */ } return false; }
+  return rev > seen;
+}
+function seenRevision() { try { localStorage.setItem(revKey(), String(Number(plan && plan.revision || 0))); } catch (e) { /* בלי אחסון */ } renderTop(); }
+/* משימות לנהג (DISPATCH-V2): תחנה שאינה משלוח — הוראות, ובוצע / לא בוצע עם הערה ותמונה */
+var taskPhoto = {};
+function taskShot(id, input) {
+  var f = input.files && input.files[0]; if (!f) return;
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function () {
+    var k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    taskPhoto[id] = c.toDataURL("image/jpeg", 0.7).split(",")[1];
+    URL.revokeObjectURL(url);
+    var l = $("tp-" + id); if (l) l.textContent = "צולם ✓";
+  };
+  img.src = url;
+}
+function taskDone(i, id, result) {
+  var note = ($("tn-" + id) || {}).value || "";
+  if (result === "failed" && !note.trim()) { toast("כותבים למה לא בוצע", "bad"); return; }
+  api("task", { id: id, result: result, note: note, jpeg: taskPhoto[id] || "" }).then(function (r) {
+    if (r.status === 200 && r.body && r.body.ok) { delete taskPhoto[id]; toast(result === "done" ? "המשימה בוצעה" : "נרשם: לא בוצע", "ok"); $("stopPage").classList.remove("open"); lastPlanText = ""; refreshPlan(); }
+    else toast(r.status === 0 ? "אין קליטה: הדיווח לא נשלח" : (r.body && r.body.error) || "הדיווח לא נשלח", "bad");
+  });
+}
+function tasksHtml(i, x) {
+  return (x.tasks || []).map(function (t) {
+    var open = t.status === "open";
+    return '<div class="card" style="border-color:#C7D7F5;background:#EEF3FB"><h3 style="color:#1E40AF">משימה</h3><div style="font-size:19px;font-weight:800">' + esc(t.title) + "</div>" +
+      (t.instructions ? '<div style="font-size:17px;white-space:pre-wrap">' + esc(t.instructions) + "</div>" : "") +
+      (open
+        ? '<textarea id="tn-' + esc(t.id) + '" rows="2" placeholder="הערה (חובה כשלא בוצע)" style="width:100%;border:1px solid #D0D5DD;border-radius:12px;padding:8px;font-size:17px;margin-top:8px"></textarea>' +
+          '<label class="btn" style="margin-top:8px"><input type="file" accept="image/*" capture="environment" style="display:none" onchange="taskShot(\'' + esc(t.id) + '\', this)"><span id="tp-' + esc(t.id) + '">צילום (לא חובה)</span></label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn gold big" type="button" onclick="taskDone(' + i + ",\'" + esc(t.id) + '\',\'done\')">בוצע</button><button class="btn" type="button" style="color:var(--hold);border-color:#F3C7C2" onclick="taskDone(' + i + ",\'" + esc(t.id) + '\',\'failed\')">לא בוצע</button></div>'
+        : '<div class="chip ' + (t.status === "done" ? "ok" : "") + '" style="margin-top:6px">' + (t.status === "done" ? "בוצע" : t.status === "failed" ? "לא בוצע" : "בוטלה") + (t.note ? " · " + esc(t.note) : "") + "</div>") +
+      "</div>";
+  }).join("");
+}
+function countNeeded() { return !!(plan && plan.load && plan.load.needed && plan.load.expected > 0); }
+
+/* ---------- פס עליון ---------- */
+function renderTop() {
+  var s = stops(), left = s.filter(function (x) { return !x.done; }).length;
+  $("truck").innerHTML = '<span class="dot' + (st.recording ? " on" : "") + '"></span>' + esc(st.name || "") + (st.recording ? " · מקליט" : "");
+  $("progress").textContent = s.length === 0 ? "אין סידור להיום" : left === 0 ? "כל התחנות נחתמו" : "תחנה " + (s.length - left + 1) + " מתוך " + s.length;
+  var end = plan && plan.endAt ? clock(plan.endAt) : "";
+  $("endAt").textContent = end || "—";
+  var b = [];
+  if (st.alarm) b.push('<div class="banner hold"><span>' + esc(st.alarm) + '</span></div>');
+  if (st.gps && st.gps !== "ok") b.push('<div class="banner hold"><span>' + (st.gps === "denied" ? "אין הרשאת מיקום" : "המיקום כבוי") + '. חתימה תירשם בלי מיקום</span><button type="button" onclick="D.locationSettings()">הפעלה</button></div>');
+  /* the owner 9.12: the driver always sees that the dispatcher sees the truck; it stops with the recording (a work phone after 19:00, or the driver's own stop) */
+  if (st.recording) b.push('<div class="banner gold" data-testid="location-shared"><span>המיקום משותף עם הסדרן בזמן מסלול</span></div>');
+  if (st.problem) b.push('<div class="banner hold"><span>' + esc(st.problem) + '</span></div>');
+  if (st.waiting > 0) b.push('<div class="banner hold"><span>' + st.waiting + ' חתימות ממתינות לקליטה</span></div>');
+  var rq = plan && plan.request;
+  if (rq && rq.status === "pending") b.push('<div class="banner wait"><span>שינוי הסדר נשלח למשרד. בינתיים לפי הסדר שלך</span></div>');
+  if (rq && rq.status === "declined" && !acked(rq.id)) b.push('<div class="banner hold"><span>המשרד ביקש להמשיך לפי הסידור המקורי</span><button type="button" onclick="ack(\'' + esc(rq.id) + '\')">הבנתי</button></div>');
+  if (rq && rq.status === "approved" && !acked(rq.id)) { setAck(rq.id); toast("המשרד אישר את שינוי הסדר", "ok"); }
+  if (!st.recording && stops().length && stops().some(function (x) { return !x.done; })) b.push('<div class="banner gold"><span>' + (plan && plan.phone && plan.phone.autoTrack ? "המעקב יתחיל לבד בשעות העבודה" : "המעקב יתחיל כשתלחץ על ניווט") + '</span></div>');
+  if (st.update && !driving) b.push('<div class="banner gold"><span>גרסה חדשה מוכנה (' + esc(st.update) + ')</span><button type="button" onclick="D.installUpdate()">עדכון</button></div>');
+  if (siteNew && !safeToReload()) b.push('<div class="banner wait"><span>עדכון למסך מוכן</span><button type="button" onclick="location.reload()">רענון</button></div>');
+  if (countNeeded()) b.push('<div class="banner gold"><span>ספירת משטחים: בתעודות ' + plan.load.expected + '</span><button type="button" onclick="openCount()">לספירה</button></div>');
+  // DISPATCH-V2: המשרד שינה את הסידור אחרי שקיבלת אותו (מספר הגרסה עלה) — "המסלול עודכן"
+  if (routeUpdated()) b.push('<div class="banner gold"><span>המסלול עודכן' + (plan.revisedAt ? " · " + clock(plan.revisedAt) : "") + '</span><button type="button" onclick="seenRevision()">הבנתי</button></div>');
+  $("banners").innerHTML = b.join("");
+}
+
+/* ---------- מפה ---------- */
+function styleNow() {
+  var h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(new Date()));
+  return "https://tiles.openfreemap.org/styles/" + (h >= 18 || h < 6 ? "dark" : "liberty");
+}
+var shownStyle = "", firstStyle = true;
+function initMap() {
+  if (!window.maplibregl) { $("nomap").style.display = "grid"; return; }
+  try {
+    if (maplibregl.getRTLTextPluginStatus() === "unavailable") {
+      Promise.resolve(maplibregl.setRTLTextPlugin("https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js", false)).catch(function () {});
+    }
+  } catch (e) { /* בלי התוסף השמות הפוכים, המפה עובדת */ }
+  shownStyle = styleNow();
+  map = new maplibregl.Map({ container: "map", style: shownStyle, center: [34.88, 32.32], zoom: 10, attributionControl: { compact: true } });
+  map.on("error", function () {});
+  map.on("dragstart", function () { follow = false; });
+  // גם אחרי החלפת סגנון (יום/לילה) הקו והסמנים נבנים מחדש
+  map.on("style.load", function () { lineOn = false; drawMap(firstStyle); firstStyle = false; });
+  setInterval(function () { var want = styleNow(); if (map && want !== shownStyle) { shownStyle = want; map.setStyle(want); } }, 600000);
+}
+function decode(str) {
+  var out = [], i = 0, lat = 0, lng = 0;
+  function next() { var sh = 0, v = 0, b; do { b = str.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32 && i < str.length); return v & 1 ? ~(v >> 1) : v >> 1; }
+  while (i < str.length) { lat += next(); lng += next(); out.push([lng / 1e5, lat / 1e5]); }
+  return out;
+}
+function herePoint() { var h = (D.here() || "").split(","); return h.length >= 2 ? [Number(h[1]), Number(h[0])] : null; }
+/* מצב נסיעה (גרוק: "מעל 10 קמ״ש להשאיר רק מפה וכפתור Waze"): מהירות מהמיקום הטרי, עם סף יציאה נמוך כדי שלא יקפוץ */
+var driving = false;
+function readSpeed() { var h = (D.here() || "").split(","); var v = h.length >= 3 ? Number(h[2]) : 0; if (!isNaN(v)) { if (!driving && v > 2.8) driving = true; else if (driving && v < 1.2) driving = false; } }
+function drawMap(fit) {
+  if (!map || !map.isStyleLoaded()) return;
+  markers.forEach(function (m) { m.remove(); }); markers = [];
+  var s = stops();
+  var placed = s.filter(function (x) { return x.lat != null && x.lng != null; });
+  var line = plan && plan.polyline ? decode(plan.polyline) : placed.map(function (x) { return [x.lng, x.lat]; });
+  var data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line.length > 1 ? line : [] } };
+  if (map.getSource("plan")) map.getSource("plan").setData(data);
+  else {
+    map.addSource("plan", { type: "geojson", data: data });
+    map.addLayer({ id: "plan-casing", type: "line", source: "plan", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#0F2436", "line-width": 10, "line-opacity": 0.25 } });
+    map.addLayer({ id: "plan", type: "line", source: "plan", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#C79A37", "line-width": 6 } });
+  }
+  s.forEach(function (x, i) {
+    if (x.lat == null || x.lng == null) return;
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = "pin" + (x.done ? " done" : i === nextIndex ? " next" : "");
+    el.style.border = "0"; el.style.background = "none"; el.style.padding = "0";
+    el.setAttribute("aria-label", "תחנה " + (i + 1) + ": " + x.customer);
+    el.innerHTML = '<span class="tag"><span class="n">' + (x.done ? "✓" : i + 1) + '</span>' + esc(x.done ? "נחתם" : (x.eta ? (x.estimated ? "~" : "") + clock(x.eta) : "ללא שעה")) + '</span><span class="stem"></span>';
+    el.onclick = function () { openStop(i); };
+    markers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([x.lng, x.lat]).addTo(map));
+  });
+  var here = herePoint();
+  if (here) {
+    if (!me) { var d = document.createElement("div"); d.className = "me"; me = new maplibregl.Marker({ element: d }).setLngLat(here).addTo(map); }
+    else me.setLngLat(here);
+  }
+  if (fit) fitAll(here);
+}
+function fitAll(here) {
+  if (!map) return;
+  var s = stops(), pts = [];
+  s.forEach(function (x, i) { if (x.lat != null && !x.done) pts.push([x.lng, x.lat]); });
+  if (here) pts.push(here);
+  if (pts.length === 0) { if (here) map.jumpTo({ center: here, zoom: 13 }); return; }
+  if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 13, duration: 0 }); return; }
+  var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+  var H = window.innerHeight || 700, sheet = Math.min($("sheet").offsetHeight || 300, H * 0.6), top = Math.min(130, H * 0.18);
+  map.fitBounds([[Math.min.apply(null, xs), Math.min.apply(null, ys)], [Math.max.apply(null, xs), Math.max.apply(null, ys)]], { padding: { top: top, bottom: Math.max(20, Math.min(sheet + 20, H - top - 80)), left: 40, right: 40 }, maxZoom: 14, duration: 0 });
+}
+
+/* ---------- גיליון: התחנה הבאה / כל התחנות ---------- */
+var full = false;
+function chipsOf(x) {
+  var c = [];
+  if (x.ext) c.push('<span class="chip">ספק חיצוני · בלי חתימה</span>');
+  if ((x.tasks || []).length) c.push('<span class="chip" style="background:#EEF3FB;color:#1E40AF">משימה' + (x.tasks.length > 1 ? " ×" + x.tasks.length : "") + "</span>");
+  if (x.pallets) c.push('<span class="chip">' + pal(x.pallets) + "</span>");
+  if (x.minutes) c.push('<span class="chip">פריקה ' + x.minutes + " דק׳</span>");
+  if (x.hours) c.push('<span class="chip ok">' + esc(hoursText(x.hours)) + "</span>");
+  if (x.docs && x.docs.length) c.push('<span class="chip">' + x.docs.length + (x.docs.length === 1 ? " תעודה" : " תעודות") + "</span>");
+  return c.length ? '<div class="chips">' + c.join("") + "</div>" : "";
+}
+function notesOf(x) {
+  var n = (x.notes || []).map(function (t) { return '<div class="note"><b>הערה:</b>' + esc(t) + "</div>"; }).join("");
+  var w = (x.warnings || []).length ? '<div class="warn-line">' + esc(x.warnings.join(" · ")) + "</div>" : "";
+  return n + w;
+}
+function etaOf(x) {
+  if (!x.eta) return '<div class="eta"><b style="font-size:20px">ללא שעה</b><span>עד חישוב מחדש</span></div>';
+  var m = minutesUntil(x.eta);
+  var rel = m == null ? "" : m > 0 ? "בעוד " + (m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " שעות" : m + " דק׳") : "עכשיו";
+  return '<div class="eta"><b>' + (x.estimated ? "~" : "") + clock(x.eta) + "</b><span>" + rel + "</span></div>";
+}
+function renderSheet() {
+  var s = stops(), body = $("sheetBody"), h = [];
+  nextIndex = -1;
+  var sk = skippedKeys();
+  for (var k = 0; k < s.length; k++) if (!s[k].done && sk.indexOf(s[k].key) < 0) { nextIndex = k; break; }
+  if (nextIndex < 0) for (var k2 = 0; k2 < s.length; k2++) if (!s[k2].done) { nextIndex = k2; break; }
+  $("sheet").classList.toggle("full", full);
+  $("grip").setAttribute("aria-label", full ? "חזרה לתחנה הבאה" : "פתיחת כל התחנות");
+  if (!full) {
+    if (s.length === 0) {
+      h.push('<div class="head"><div><div class="who">אין היום סידור מאושר</div><div class="addr">כשהמשרד יאשר סידור, התחנות יופיעו כאן ועל המפה.</div></div></div>');
+    } else if (nextIndex < 0) {
+      h.push('<div class="head"><div><div class="next-label">סיום היום</div><div class="who">כל ' + s.length + ' התחנות נחתמו</div><div class="addr">כל הכבוד. אפשר לחזור למפעל.</div></div></div>');
+    } else {
+      var x = s[nextIndex];
+      h.push('<button type="button" onclick="openStop(' + nextIndex + ')" style="all:unset;display:block;width:100%">');
+      h.push('<div class="next-label">התחנה הבאה · ' + (nextIndex + 1) + "</div>");
+      h.push('<div class="head"><div style="min-width:0"><div class="who">' + esc(x.customer) + '</div><div class="addr">' + esc(x.address) + "</div></div>" + etaOf(x) + "</div>");
+      h.push(chipsOf(x) + notesOf(x) + "</button>");
+      if (driving) {
+        h.push('<button class="btn gold big" type="button" style="width:100%;margin-top:12px" ' + (x.lat != null ? "" : "disabled ") + 'onclick="navStop(' + nextIndex + ')">' + ICON.nav + "ניווט ב־Waze</button>");
+        h.push('<div class="drive">בנסיעה: חתימה, טעינה והגדרות נפתחות בעצירה</div>');
+      } else {
+        h.push('<div class="actions">');
+        h.push(x.ext ? '<button class="btn gold" type="button" onclick="extDone(' + nextIndex + ')">נמסר לספק</button>' : taskOnlyStop(x) ? '<button class="btn gold" type="button" onclick="openStop(' + nextIndex + ')">פתיחת המשימה</button>' : '<button class="btn gold" type="button" onclick="signStop(' + nextIndex + ')">' + ICON.pen + "הגעתי, לחתימה</button>");
+        h.push('<button class="btn" type="button" ' + (x.lat != null ? "" : "disabled ") + 'onclick="navStop(' + nextIndex + ')">' + ICON.nav + "Waze</button>");
+        h.push('<button class="btn call" type="button" ' + (x.phone ? "" : "disabled ") + 'onclick="callStop(' + nextIndex + ')">' + ICON.call + "התקשר</button>");
+        h.push("</div>");
+      }
+    }
+    if (!driving) h.push('<div class="row-links"><button class="link" type="button" onclick="setFull(true)">כל התחנות</button><button class="link" type="button" onclick="openLoad()">טעינה ותעודות</button><button class="link" type="button" onclick="scanNote()">סריקת תעודה</button></div><div class="row-links"><button class="link" type="button" onclick="openTomorrow()">הסידור של מחר</button></div>');
+  } else {
+    h.push('<div class="list-title"><b>היום · ' + s.length + " תחנות</b><span>" + (plan && plan.startAt ? "יציאה " + clock(plan.startAt) : "") + (plan && plan.endAt ? " · סיום " + clock(plan.endAt) : "") + "</span></div>");
+    s.forEach(function (x, i) {
+      var when = x.done ? (x.ext ? "נמסר" : "נחתם") : x.eta ? (x.estimated ? "בערך " : "") + clock(x.eta) : "ללא שעה";
+      var l2 = [x.address, x.pallets ? pal(x.pallets) : "", x.minutes ? "פריקה " + x.minutes + " דק׳" : ""].filter(Boolean).join(" · ");
+      var l3 = (!x.done && skippedKeys().indexOf(x.key) >= 0 ? ["דולג, לחזור בסוף"] : []).concat(x.notes || [], x.warnings || []).join(" · ");
+      var canUp = !x.done && i !== nextIndex && s.slice(0, i).some(function (y) { return !y.done; });
+      h.push('<div class="row' + (i === nextIndex ? " nexting" : "") + '"><button type="button" class="' + (x.done ? "stop done" : "stop") + '" onclick="openStop(' + i + ')"><span class="num">' + (x.done ? "✓" : i + 1) + '</span><span class="main"><span class="line1"><span>' + esc(x.customer) + "</span><span>" + esc(when) + '</span></span><span class="line2" style="display:block">' + esc(l2) + "</span>" + (l3 ? '<span class="line3" style="display:block">' + esc(l3) + "</span>" : "") + "</span></button>" + (canUp ? '<button type="button" class="up" aria-label="להקדים את ' + esc(x.customer) + '" onclick="moveUp(' + i + ')">▲<br>להקדים</button>' : "") + "</div>");
+    });
+    if (s.length) h.push('<button class="btn" type="button" style="width:100%;margin-top:12px" onclick="replan()">חשב מחדש מהמיקום שלי</button>');
+    h.push('<div class="row-links"><button class="link" type="button" onclick="openLoad()">טעינה ותעודות</button><button class="link" type="button" onclick="scanNote()">סריקת תעודה</button></div><div class="row-links"><button class="link" type="button" onclick="openTomorrow()">הסידור של מחר</button></div>');
+  }
+  body.innerHTML = h.join("");
+  document.documentElement.style.setProperty("--sheet", $("sheet").offsetHeight + "px");
+}
+function setFull(v) { full = v; renderSheet(); }
+$("grip").onclick = function () { setFull(!full); };
+(function () {
+  var y0 = null;
+  $("sheet").addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+  $("sheet").addEventListener("touchend", function (e) {
+    if (y0 == null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if ($("sheetBody").scrollTop > 0) return;
+    if (dy < -50 && !full) setFull(true); else if (dy > 50 && full) setFull(false);
+  }, { passive: true });
+})();
+
+/* ---------- פעולות בתחנה ---------- */
+function callStop(i) { var x = stops()[i]; if (x && x.phone) D.call(x.phone); }
+// ספק חיצוני: העצירה היא מסירה לספק, בלי חתימה ובלי תעודה. הנהג מאשר, והשרת מחליט (הפעולה ext-stop): רק כשכל המשטחים נסרקו במחסן
+function extDone(i) {
+  var x = stops()[i]; if (!x || !x.ext) return;
+  ask("למסור לספק " + x.customer + "? (" + pal(x.ext.pallets) + ")", function () {
+    api("ext-stop", { id: x.ext.id }).then(function (r) {
+      if (r.status === 200) { toast("נמסר לספק", "ok"); $("stopPage").classList.remove("open"); refreshPlan(); }
+      else toast(r.status === 0 ? "אין קליטה: האישור לא נשלח" : (r.body && r.body.error) || "האישור לא נשלח", "bad");
+    });
+  });
+}
+function navStop(i) { var x = stops()[i]; if (x && x.lat != null) D.waze(x.lat, x.lng); }
+function metersTo(x) {
+  var h = herePoint(); if (!h || x.lat == null || x.lng == null) return null;
+  var R = 6371000, toR = Math.PI / 180, dLat = (x.lat - h[1]) * toR, dLng = (x.lng - h[0]) * toR;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(h[1] * toR) * Math.cos(x.lat * toR) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/* נדרשת בחירת כתובת (הבעלים 30.11): לקוח עם הרבה כתובות — לפני החתימה והטעינה בוחרים כתובת מוכרת, או כתובת חדשה עם עיר. הטקסטים כאן בארבע שפות */
+var AT = {
+  he: { title: "לאיזו כתובת? ", newAddr: "כתובת חדשה", street: "רחוב ומספר", city: "עיר (חובה)", contact: "איש קשר", phone: "טלפון איש קשר", note: "הערה (לא חובה)", save: "שמירה", cancel: "ביטול", cityNeeded: "חסרה עיר בכתובת", saved: "הכתובת נקבעה", fail: "לא נשמר", find: "חיפוש מקום כמו בווייז", none: "לא נמצא מקום", disabled: "חיפוש מקומות לא הופעל", limit: "יותר מדי חיפושים, עוד דקה", waze: "פתח בווייז", keep: "שמור ברשימת המקומות" },
+  en: { title: "Which address? ", newAddr: "New address", street: "Street and number", city: "City (required)", contact: "Contact name", phone: "Contact phone", note: "Note (optional)", save: "Save", cancel: "Cancel", cityNeeded: "The address needs a city", saved: "Address set", fail: "Not saved", find: "Search a place, like Waze", none: "No place found", disabled: "Place search is not enabled", limit: "Too many searches, wait a minute", waze: "Open in Waze", keep: "Save to the places list" },
+  th: { title: "ที่อยู่ไหน? ", newAddr: "ที่อยู่ใหม่", street: "ถนนและเลขที่", city: "เมือง (จำเป็น)", contact: "ชื่อผู้ติดต่อ", phone: "เบอร์โทรผู้ติดต่อ", note: "หมายเหตุ (ไม่บังคับ)", save: "บันทึก", cancel: "ยกเลิก", cityNeeded: "ที่อยู่ต้องมีเมือง", saved: "ตั้งที่อยู่แล้ว", fail: "ไม่ได้บันทึก", find: "ค้นหาสถานที่ เหมือน Waze", none: "ไม่พบสถานที่", disabled: "ยังไม่เปิดใช้การค้นหาสถานที่", limit: "ค้นหามากเกินไป รอสักครู่", waze: "เปิดใน Waze", keep: "บันทึกในรายการสถานที่" },
+  hi: { title: "कौन सा पता? ", newAddr: "नया पता", street: "सड़क और नंबर", city: "शहर (ज़रूरी)", contact: "संपर्क का नाम", phone: "संपर्क फ़ोन", note: "नोट (वैकल्पिक)", save: "सहेजें", cancel: "रद्द करें", cityNeeded: "पते में शहर ज़रूरी है", saved: "पता तय हो गया", fail: "सहेजा नहीं गया", find: "जगह खोजें, Waze की तरह", none: "कोई जगह नहीं मिली", disabled: "जगह की खोज चालू नहीं है", limit: "बहुत ज़्यादा खोजें, एक मिनट रुकें", waze: "Waze में खोलें", keep: "जगहों की सूची में सहेजें" }
+};
+function at(k) { var l = String((navigator.language || "he")).slice(0, 2); return (AT[l] || AT.he)[k]; }
+/* קישור וייז: שם לחיפוש, ו־ll כשהמיקום ידוע (כמו rules/place-search.ts) */
+function wazeHref(q, lat, lng) {
+  var parts = [];
+  if (q) parts.push("q=" + encodeURIComponent(q));
+  if (typeof lat === "number" && typeof lng === "number") parts.push("ll=" + lat + "," + lng);
+  parts.push("navigate=yes");
+  return "https://waze.com/ul?" + parts.join("&");
+}
+/* "רעי 5, קדומים, ישראל" -> רחוב ועיר: העיר היא החלק האחרון אחרי שמורידים את שם המדינה */
+function splitAddr(full) {
+  var parts = String(full || "").split(",").map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+  if (parts.length && /^(ישראל|israel)$/i.test(parts[parts.length - 1])) parts.pop();
+  if (parts.length < 2) return { street: parts[0] || "", city: "" };
+  return { street: parts.slice(0, -1).join(", "), city: parts[parts.length - 1].replace(/^\d{5,7}\s+/, "") };
+}
+/* onPick(pick) מחזיר הבטחה עם true כשנשמר; הדיאלוג נסגר רק אז */
+function openAddrPick(customer, places, onPick) {
+  $("addrTitle").textContent = at("title") + customer;
+  $("addrList").innerHTML = (places || []).map(function (p, k) { return '<button class="btn" type="button" style="width:100%;text-align:start;justify-content:flex-start" data-k="' + k + '"><b>' + esc(p.label || p.address) + "</b>" + (p.label ? " · " + esc(p.address) : "") + "</button>"; }).join("");
+  Array.prototype.forEach.call($("addrList").querySelectorAll("button"), function (b) { b.onclick = function () { done(onPick({ locationId: places[Number(b.getAttribute("data-k"))].id })); }; });
+  $("addrNew").textContent = at("newAddr"); $("addrNew").onclick = function () { $("addrForm").style.display = "flex"; $("addrNew").style.display = "none"; };
+  $("addrNew").style.display = ""; $("addrForm").style.display = "none";
+  [["addrStreet", "street"], ["addrCity", "city"], ["addrContact", "contact"], ["addrPhone", "phone"], ["addrNote", "note"]].forEach(function (f) { var el = $(f[0]); el.value = ""; el.placeholder = at(f[1]); el.setAttribute("aria-label", at(f[1])); });
+  $("addrSave").textContent = at("save"); $("addrCancel").textContent = at("cancel");
+  /* חיפוש מקום כמו בווייז: בחירה ממלאת רחוב, עיר, שם ומיקום. עריכה ביד מנקה את השם והמיקום */
+  var found = [], picked = null, timer = null, seq = 0;
+  $("addrQ").value = ""; $("addrQ").placeholder = at("find"); $("addrQ").setAttribute("aria-label", at("find"));
+  $("addrFound").innerHTML = ""; $("addrWaze").style.display = "none"; $("addrKeep").checked = true; $("addrKeepT").textContent = at("keep");
+  ["addrStreet", "addrCity"].forEach(function (id) { $(id).oninput = function () { picked = null; }; });
+  function say(msg) { $("addrFound").innerHTML = '<p style="margin:0;font-size:15px;color:#667085">' + esc(msg) + "</p>"; }
+  $("addrQ").oninput = function () {
+    clearTimeout(timer);
+    var q = $("addrQ").value.trim();
+    $("addrWaze").style.display = q ? "" : "none"; $("addrWaze").textContent = at("waze"); $("addrWaze").href = wazeHref(q);
+    if (q.length < 3) { $("addrFound").innerHTML = ""; return; }
+    timer = setTimeout(function () {
+      var my = ++seq;
+      api("find-places", { text: q }).then(function (r) {
+        if (my !== seq) return;
+        var b = r.body || {};
+        if (r.status !== 200) return say(r.status === 0 ? "אין קליטה" : at("fail"));
+        if (b.state === "disabled") return say(at("disabled"));
+        if (b.state === "limit") return say(at("limit"));
+        found = b.places || [];
+        if (!found.length) return say(at("none"));
+        $("addrFound").innerHTML = found.map(function (p, k) { return '<div style="display:flex;gap:8px"><button class="btn" type="button" style="flex:1;text-align:start;justify-content:flex-start" data-k="' + k + '"><b>' + esc(p.name || p.address) + "</b>" + (p.name && p.address ? " · " + esc(p.address) : "") + '</button><a class="link" target="_blank" rel="noreferrer" href="' + esc(wazeHref(p.name || p.address, p.lat, p.lng)) + '">' + esc(at("waze")) + "</a></div>"; }).join("");
+        Array.prototype.forEach.call($("addrFound").querySelectorAll("button"), function (btn) {
+          btn.onclick = function () {
+            var p = found[Number(btn.getAttribute("data-k"))], a = splitAddr(p.address);
+            $("addrStreet").value = a.street || p.name; $("addrCity").value = a.city;
+            picked = { label: p.name, lat: p.lat, lng: p.lng };
+            $("addrForm").style.display = "flex"; $("addrNew").style.display = "none";
+          };
+        });
+      });
+    }, 450);
+  };
+  $("addrSave").onclick = function () {
+    var keep = $("addrKeep").checked;
+    if (!$("addrStreet").value.trim() || (keep && !$("addrCity").value.trim())) { toast(at("cityNeeded"), "bad"); return; }
+    var pick = { street: $("addrStreet").value, city: $("addrCity").value, contact: $("addrContact").value, phone: $("addrPhone").value, note: $("addrNote").value, keep: keep };
+    if (picked) { pick.label = picked.label; pick.lat = picked.lat; pick.lng = picked.lng; }
+    done(onPick(pick));
+  };
+  $("addrCancel").onclick = function () { $("addrDlg").style.display = "none"; };
+  function done(p) { Promise.resolve(p).then(function (ok) { if (ok) $("addrDlg").style.display = "none"; }); }
+  $("addrDlg").style.display = "flex";
+}
+/* תחנה שנדרשת לה בחירת כתובת: בוחרים, והתעודות של התחנה מקבלות את הכתובת; אחר כך ממשיכים (חתימה) */
+function pickForStop(x, then) {
+  openAddrPick(x.customer, x.pick.places, function (pick) {
+    return api("pick-stop", { ids: x.pick.ids, pick: pick }).then(function (r) {
+      if (r.status !== 200) { toast(r.status === 0 ? "אין קליטה" : ((r.body && r.body.message) || at("fail")), "bad"); return false; }
+      toast(at("saved"), "ok"); x.pick = null; renderSheet(); if (then) then(); return true;
+    });
+  });
+}
+var NEAR_M = 800;
+/* תחנה של משימה בלבד (בלי תעודות ובלי ספק): אין מה לחתום, הכפתור הראשי פותח את דף התחנה עם בוצע / לא בוצע */
+function taskOnlyStop(x) { return (x.tasks || []).length > 0 && !(x.docs || []).length && !x.ext; }
+function signStop(i, sure) {
+  var x = stops()[i]; if (!x) return;
+  if (driving) { toast("החתימה נפתחת בעצירה"); return; }
+  if (x.pick) { pickForStop(x, function () { signStop(i, sure); }); return; }
+  var far = metersTo(x);
+  if (!sure && far != null && far > NEAR_M) { ask("לפי המיקום אתה " + (far >= 1000 ? (far / 1000).toFixed(1) + " ק״מ" : Math.round(far) + " מטר") + " מ" + x.customer + ". לחתום בכל זאת?", function () { signStop(i, true); }); return; }
+  if (countNeeded()) { toast("קודם סופרים את המשטחים על המשאית", "bad"); openCount(); return; }
+  var codes = (x.codes || []).filter(Boolean);
+  if (!codes.length) { toast("אין לתחנה תעודה לחתימה", "bad"); return; }
+  webSign(x, codes);
+}
+/*
+ * החתימה עצמה (הבעלים 2.12: "משטח החתימה ... 3/4 ממסך הטלפון, גם באפליקציית הנהג"): המשטח המשותף (sign-pad.js) נשלח דרך אותה פעולת
+ * sign של השרת (queries, method plan, המיקום מהטלפון). אין קליטה, או שהמשטח לא נטען: מסך החתימה של האפליקציה, ששומר עד שיש קליטה.
+ */
+var SIGN_REASONS = { other_customer: "של לקוח אחר", cancelled: "בוטלה", draft: "טיוטה", already: "כבר נחתמה", not_found: "לא נמצאה" };
+/* המשטח נטען רק כשהאפליקציה החדשה דולקת במפעל (plan.newApp, מודול new_app, ה־CTO 2.12): כבוי — הכול כמו היום */
+var padLoading = null;
+function loadPad() {
+  if (window.GoldSignPad) return Promise.resolve(true);
+  if (!padLoading) padLoading = new Promise(function (resolve) { var s = document.createElement("script"); s.src = "sign-pad.js"; s.onload = function () { resolve(!!window.GoldSignPad); }; s.onerror = function () { padLoading = null; resolve(false); }; document.head.appendChild(s); });
+  return padLoading;
+}
+function webSign(x, codes) {
+  if (!(plan && plan.newApp)) { D.sign(JSON.stringify(codes)); return; }
+  loadPad().then(function (ok) { if (ok) openPad(x, codes); else D.sign(JSON.stringify(codes)); });
+}
+/* השם של מי שחתם אצל הלקוח הזה בפעם הקודמת, מהטלפון הזה (כמו מסך החתימה של האפליקציה): מתמלא לבד, ואפשר לשנות */
+function signerKey(x) { return "signer:" + String(x.customer || ""); }
+function lastSigner(x) { try { return localStorage.getItem(signerKey(x)) || ""; } catch (e) { return ""; } }
+function rememberSigner(x, name) { try { if (name) localStorage.setItem(signerKey(x), name); } catch (e) { /* בלי אחסון */ } }
+function openPad(x, codes) {
+  var docs = (x.docs || []).filter(function (d) { return !d.signed && d.code; });
+  window.GoldSignPad.open({
+    name: lastSigner(x),
+    title: (codes.length > 1 ? "חתימה על " + codes.length + " תעודות" : "חתימה") + " · " + x.customer,
+    sub: docs.map(function (d) { return d.no; }).join(" · "),
+    confirm: "החתימה נרשמת על " + (codes.length > 1 ? "כל " + codes.length + " התעודות" : "התעודה") + " של התחנה. פער, \"לא נמסר\" או צילום — בתעודה עצמה, לפני החתימה.",
+    onDone: function (png, name) {
+      var h = (D.here() || "").split(",");
+      rememberSigner(x, name);
+      var body = { queries: codes, signer: name, png: png, at: new Date().toISOString(), method: "plan" };
+      if (h.length >= 2 && !isNaN(Number(h[0])) && !isNaN(Number(h[1]))) { body.lat = Number(h[0]); body.lng = Number(h[1]); }
+      return api("sign", body).then(function (r) {
+        if (r.status === 0) { toast("אין קליטה: חותמים במסך של האפליקציה, שנשמר עד שיש קליטה", "bad"); D.sign(JSON.stringify(codes)); return true; }
+        if (r.status !== 200) { toast(r.body.message || "החתימה לא נשמרה. מנסים שוב", "bad"); return false; }
+        var failed = r.body.failed || [];
+        /* כבר נחתמה (חתימה קודמת עברה, והסידור בטלפון עוד לא התעדכן): זה לא כישלון, ממשיכים לתחנה הבאה */
+        if (!r.body.ok && failed.length && failed.every(function (f) { return f.reason === "already"; })) { toast("כבר נחתם", "ok"); stopSigned(x); refreshPlan(); return true; }
+        if (!r.body.ok) { toast("לא נחתם: " + failed.map(function (f) { return (f.docNo || f.query) + " " + (SIGN_REASONS[f.reason] || f.reason); }).join(" · "), "bad"); refreshPlan(); return true; }
+        toast(failed.length ? "נחתם " + r.body.docNo + ". לא נחתם: " + failed.map(function (f) { return (f.docNo || f.query) + " " + (SIGN_REASONS[f.reason] || f.reason); }).join(" · ") : "נחתם · " + r.body.docNo, failed.length ? "bad" : "ok");
+        /* הבעלים 16.12: "ישר יעבור לתחנה הבאה לאחר האישור": דף התחנה נסגר, והמסך הראשי מציג את התחנה הבאה */
+        stopSigned(x);
+        refreshPlan();
+        return true;
+      });
+    }
+  });
+}
+/* הבעלים 16.12: "ישר יעבור לתחנה הבאה לאחר האישור". התחנה מסומנת נחתמה כאן, בלי לחכות לסידור מהשרת (הסידור הישן בטלפון נשאר עד
+ * שמגיע חדש, ולכן לא מאפסים את lastPlanText: render היה קורא אותו שוב ומחזיר את התחנה). דף התחנה נסגר, והמסך מציג את הבאה */
+function stopSigned(x) {
+  x.done = true;
+  (x.docs || []).forEach(function (d) { d.signed = true; });
+  $("stopPage").classList.remove("open");
+  render(); drawMap(false);
+}
+function scanNote() { if (driving) { toast("הסריקה נפתחת בעצירה"); return; } scan("note", function (kind, text) { if (text) checkNote(text); }); }
+function stopOf(text) {
+  var t = String(text).toUpperCase().replace(/\s+/g, "");
+  var s = stops();
+  for (var i = 0; i < s.length; i++) {
+    var codes = (s[i].codes || []).concat((s[i].docs || []).map(function (d) { return d.code || ""; }));
+    for (var k = 0; k < codes.length; k++) if (codes[k] && t.indexOf(String(codes[k]).toUpperCase()) >= 0) return i;
+    var docs = s[i].docs || [];
+    for (var j = 0; j < docs.length; j++) { var no = String(docs[j].no || "").toUpperCase().replace(/\s+/g, ""); if (no && t === no) return i; }
+  }
+  return -1;
+}
+function checkNote(text) {
+  var i = stopOf(text), s = stops();
+  if (s.length === 0 || i === nextIndex) { D.openNote(text); return; }
+  if (i < 0) { ask("התעודה הזאת לא בסידור של היום. להמשיך בכל זאת?", function () { D.openNote(text); }); return; }
+  if (s[i].done) { ask("התעודה הזאת של " + s[i].customer + " (תחנה " + (i + 1) + ") כבר נחתמה. לפתוח אותה?", function () { D.openNote(text); }); return; }
+  ask("התעודה הזאת של " + s[i].customer + " (תחנה " + (i + 1) + "), לא של התחנה הבאה. להמשיך בכל זאת?", function () { D.openNote(text); });
+}
+function replan() { D.replan(); }
+/* פער או "לא נמסר": בתעודה אחת. בתחנה עם כמה תעודות בוחרים איזו */
+function docAction(i, action) {
+  var x = stops()[i]; if (!x) return;
+  var docs = (x.docs || []).filter(function (d) { return !d.signed && d.code; });
+  if (!docs.length) { var c = (x.codes || []).filter(Boolean)[0]; if (c) D.openNoteAction(c, action); return; }
+  if (docs.length === 1) { D.openNoteAction(docs[0].code, action); return; }
+  var dlg = $("pickDlg"), list = $("pickList");
+  $("pickTitle").textContent = (action === "gap" ? "יש פער" : "לא נמסר") + ": באיזו תעודה?";
+  list.innerHTML = docs.map(function (d) { return '<button class="btn" type="button" style="width:100%" data-code="' + esc(d.code) + '">' + ltr(d.no) + " · " + pal(d.pallets) + "</button>"; }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll("button"), function (b) { b.onclick = function () { dlg.style.display = "none"; D.openNoteAction(b.getAttribute("data-code"), action); }; });
+  dlg.style.display = "flex";
+}
+/* ---------- מסירה חלקית (LOGIX שלב 3) ---------- */
+var PARTIAL_REASONS = ["הלקוח קיבל פחות", "חסר במשאית", "פגום", "הלקוח החזיר", "אחר"];
+/* "בעיה במסירה": רשימה אחת עם כל מה שאינו "נמסר" */
+function stopProblem(i) {
+  var x = stops()[i]; if (!x) return;
+  var items = [
+    { label: "יש פער בכמות", run: function () { docAction(i, "gap"); } },
+    { label: "לא נמסר", run: function () { docAction(i, "missed"); } }
+  ];
+  if (partialOn()) items.push({ label: "מסירה חלקית", run: function () { partialStop(i); } });
+  items.push({ label: "לחזור לתחנה הזאת בסוף", run: function () { skipStop(i); } });
+  var dlg = $("pickDlg"), list = $("pickList");
+  $("pickTitle").textContent = "בעיה במסירה · " + x.customer;
+  list.innerHTML = items.map(function (it) { return '<button class="btn" type="button" style="width:100%">' + esc(it.label) + "</button>"; }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll("button"), function (b, k) { b.onclick = function () { dlg.style.display = "none"; items[k].run(); }; });
+  dlg.style.display = "flex";
+}
+function partialOn() { return !!(plan && plan.logix && plan.logix.partial); }
+function partialStop(i) {
+  var x = stops()[i]; if (!x) return;
+  var docs = (x.docs || []).filter(function (d) { return !d.signed && d.code; });
+  if (!docs.length) { var c = (x.codes || []).filter(Boolean)[0]; if (c) openPartial(c); return; }
+  if (docs.length === 1) { openPartial(docs[0].code); return; }
+  var dlg = $("pickDlg"), list = $("pickList");
+  $("pickTitle").textContent = "מסירה חלקית: באיזו תעודה?";
+  list.innerHTML = docs.map(function (d) { return '<button class="btn" type="button" style="width:100%" data-code="' + esc(d.code) + '">' + ltr(d.no) + " · " + pal(d.pallets) + "</button>"; }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll("button"), function (b) { b.onclick = function () { dlg.style.display = "none"; openPartial(b.getAttribute("data-code")); }; });
+  dlg.style.display = "flex";
+}
+function partialSave(code, lines) {
+  return api("partial", { query: code, lines: lines }).then(function (r) {
+    if (r.status === 200) { $("partialDlg").style.display = "none"; toast(lines.length ? "נשמר. עכשיו חותמים כרגיל" : "בוטל: הכול נמסר", "ok"); return true; }
+    toast(r.status === 0 ? "אין קליטה. מנסים שוב בעוד רגע" : (r.body.message || "לא נשמר"), "bad"); return false;
+  });
+}
+function openPartial(code) {
+  if (driving) { toast("נפתח בעצירה"); return; }
+  api("partial", { query: code }).then(function (r) {
+    if (r.status !== 200) { toast(r.status === 0 ? "אין קליטה. מנסים שוב בעוד רגע" : (r.body.message || "לא נפתח"), "bad"); return; }
+    var lines = r.body.lines || [];
+    $("partialTitle").textContent = "מסירה חלקית · " + (r.body.docNo || "");
+    $("partialList").innerHTML = lines.map(function (l, k) {
+      var v = l.delivered == null ? l.qty : l.delivered;
+      return '<div class="card" style="margin:0"><b>' + esc(l.description || l.item) + '</b><div style="color:var(--muted);font-size:15px">' + ltr(l.item) + " · בתעודה " + l.qty + '</div>' +
+        '<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:17px">נמסר<input type="number" inputmode="numeric" min="0" max="' + l.qty + '" value="' + v + '" data-k="' + k + '" class="pq" style="width:120px;min-height:48px;font-size:20px;border:1px solid #D0D5DD;border-radius:12px;padding:0 8px"></label>' +
+        '<select data-k="' + k + '" class="pr" aria-label="סיבה" style="width:100%;min-height:48px;margin-top:6px;font-size:17px;border:1px solid #D0D5DD;border-radius:12px"><option value="">סיבה (אם נמסר פחות)</option>' + PARTIAL_REASONS.map(function (t) { return '<option' + (t === l.reason ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select></div>";
+    }).join("");
+    $("partialOk").onclick = function () {
+      var out = [];
+      for (var k = 0; k < lines.length; k++) {
+        var q = parseInt(document.querySelector('.pq[data-k="' + k + '"]').value, 10), why = document.querySelector('.pr[data-k="' + k + '"]').value;
+        if (isNaN(q) || q < 0 || q > lines[k].qty) { toast("כמות בין 0 ל־" + lines[k].qty, "bad"); return; }
+        if (q < lines[k].qty) { if (!why) { toast("בוחרים סיבה לשורה שנמסרה פחות", "bad"); return; } out.push({ lineId: lines[k].lineId, delivered: q, reason: why }); }
+      }
+      partialSave(code, out);
+    };
+    $("partialClear").onclick = function () { partialSave(code, []); };
+    $("partialDlg").style.display = "flex";
+  });
+}
+function openStop(i) {
+  var x = stops()[i]; if (!x) return;
+  $("spLabel").textContent = x.done ? "תחנה " + (i + 1) + " · נחתם" : "תחנה " + (i + 1) + (x.eta ? " · " + (x.estimated ? "בערך " : "") + clock(x.eta) : "");
+  $("spWho").textContent = x.customer;
+  $("spAddr").textContent = x.address;
+  var h = [];
+  if (x.contact || x.phone) {
+    h.push('<div class="card person"><div><h3 style="margin:0 0 2px">איש קשר</h3><b>' + esc(x.contact || "—") + '</b><span dir="ltr" style="color:var(--muted)">' + esc(x.phone || "") + "</span></div>" + (x.phone ? '<button class="callbtn" type="button" aria-label="התקשרות ' + esc(x.contact || "") + '" onclick="callStop(' + i + ')"><span style="color:#fff">' + ICON.call + "</span></button>" : "") + "</div>");
+  }
+  if ((x.notes || []).length || (x.warnings || []).length || x.hours) {
+    h.push('<div class="card" style="background:var(--gold-tint);border-color:#F1E3BE"><h3 style="color:var(--gold-ink)">הערות מיוחדות</h3>' + (x.notes || []).map(function (t) { return '<div style="font-size:17px;margin-bottom:4px">' + esc(t) + "</div>"; }).join("") + (x.hours ? '<div style="font-size:17px">שעות קבלה: ' + esc(hoursText(x.hours)) + "</div>" : "") + ((x.warnings || []).length ? '<div class="warn-line">' + esc(x.warnings.join(" · ")) + "</div>" : "") + "</div>");
+  }
+  var docs = x.docs || [];
+  if (docs.length) {
+    h.push('<div class="card"><h3>תעודות לתחנה</h3>' + docs.map(function (d) { return '<div class="doc" style="align-items:center;gap:8px"><span><b>' + ltr(d.no) + '</b><br><span style="color:var(--muted);font-size:15px">' + pal(d.pallets) + (d.signed ? " · נחתם" : "") + "</span></span>" + (!d.signed && d.code ? '<button class="x" type="button" onclick="D.openNote(\'' + esc(d.code) + '\')">פתיחה</button>' : "") + "</div>"; }).join("") + (docs.length > 1 ? '<p style="margin:8px 0 0;font-size:15px;color:var(--muted)">פער, "לא נמסר" או צילום בתעודה אחת: פותחים אותה לבד. השאר נחתמות יחד.</p>' : "") + "</div>");
+  }
+  h.push('<div class="chips" style="margin:0">' + chipsOf(x).replace(/^<div class="chips">|<\/div>$/g, "") + "</div>");
+  if ((x.tasks || []).length) h.push(tasksHtml(i, x));
+  var taskOnly = (x.tasks || []).length > 0 && !docs.length && !x.ext;
+  if (taskOnly && !x.done) {
+    h.push('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" type="button" ' + (x.lat != null ? "" : "disabled ") + 'onclick="navStop(' + i + ')">' + ICON.nav + "ניווט ב־Waze</button>" + (x.phone ? '<button class="btn call" type="button" onclick="callStop(' + i + ')">' + ICON.call + "התקשר</button>" : '<button class="btn" type="button" disabled>אין טלפון</button>') + "</div>");
+    h.push('<button class="link" type="button" onclick="skipStop(' + i + ')">דילוג על התחנה, לחזור אליה בסוף</button>');
+  } else if (x.ext && !x.done) {
+    h.push('<div class="card"><h3>משלוח לספק</h3><div style="font-size:17px">' + pal(x.ext.pallets) + " · " + Number(x.ext.qty).toLocaleString("he-IL") + ' יח׳</div>' + (x.ext.allScanned ? "" : '<div class="warn-line">סרוק יציאה לספק קודם: יש משטחים שעוד לא נסרקו במחסן</div>') + '<div style="color:var(--muted);font-size:15px">מסירה לספק, בלי חתימה ובלי תעודת משלוח.</div></div>');
+    h.push('<button class="btn gold big" type="button" onclick="extDone(' + i + ')">נמסר לספק</button>');
+    h.push('<button class="btn" type="button" ' + (x.lat != null ? "" : "disabled ") + 'onclick="navStop(' + i + ')">' + ICON.nav + "ניווט ב־Waze</button>");
+  } else if (!x.done) {
+    /* הבעלים 16.12: "הנהג לא צריך להתעסק בכלים, זה אמור להיות קל לתפעול": כפתור ראשי אחד. פער, לא נמסר, מסירה חלקית ודילוג
+       בכפתור אחד "בעיה במסירה", שפותח רשימה קצרה */
+    h.push('<button class="btn gold big" type="button" onclick="signStop(' + i + ')">' + ICON.pen + (docs.length > 1 ? "נמסר – חתימה על " + docs.length + " התעודות" : "נמסר – לחתימה") + "</button>");
+    h.push('<button class="btn" type="button" onclick="stopProblem(' + i + ')">בעיה במסירה</button>');
+    h.push('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" type="button" ' + (x.lat != null ? "" : "disabled ") + 'onclick="navStop(' + i + ')">' + ICON.nav + "ניווט ב־Waze</button>" + (x.phone ? '<button class="btn call" type="button" onclick="callStop(' + i + ')">' + ICON.call + "התקשר</button>" : '<button class="btn" type="button" disabled>אין טלפון</button>') + "</div>");
+  }
+  $("spBody").innerHTML = h.join("");
+  $("stopPage").classList.add("open");
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) { b.onclick = function () { b.closest(".page").classList.remove("open"); if (b.closest("#loadPage")) refreshPlan(); }; });
+
+/* ---------- ספירת משטחים ---------- */
+var counted = 0;
+function openCount() {
+  if (!plan || !plan.load) return;
+  counted = null;
+  $("countText").textContent = "בתעודות של הסידור " + pal(plan.load.expected) + ". סופרים את המשטחים על המשאית ומקלידים כמה ספרתם.";
+  $("countVal").value = "";
+  $("countOk").disabled = true;
+  $("countDlg").classList.add("open");
+}
+function setCount(v) { counted = v; $("countVal").value = v == null ? "" : String(v); $("countOk").disabled = v == null; }
+$("minus").onclick = function () { setCount(counted == null ? 0 : Math.max(0, counted - 1)); };
+$("plus").onclick = function () { setCount(counted == null ? 1 : Math.min(999, counted + 1)); };
+$("countVal").oninput = function () { var v = parseInt($("countVal").value, 10); setCount(isNaN(v) ? null : Math.max(0, Math.min(999, v))); if (isNaN(v)) $("countVal").value = ""; };
+$("countLater").onclick = function () { $("countDlg").classList.remove("open"); };
+$("countOk").onclick = function () {
+  var b = $("countOk"); b.disabled = true;
+  api("count", { counted: counted }).then(function (r) {
+    b.disabled = false;
+    if (r.status === 200) {
+      $("countDlg").classList.remove("open");
+      toast(r.body.match ? "הספירה אושרה: " + pal(r.body.counted) : "נרשם: " + r.body.counted + " במקום " + r.body.expected + ". המשרד קיבל הודעה", r.body.match ? "ok" : "bad");
+      refreshPlan();
+    } else toast(r.status === 0 ? "אין קליטה. מנסים שוב בעוד רגע" : (r.body.message || "הספירה לא נשמרה"), "bad");
+  });
+};
+
+/* ---------- טעינה למשאית ---------- */
+var waiting = [], picked = {}, drafts = [], tab = "scan";
+function openTomorrow() {
+  if (driving) { toast("מחר נפתח בעצירה"); return; }
+  $("tomorrowPage").classList.add("open");
+  $("tomorrowSub").textContent = "טוען…";
+  $("tomorrowBody").innerHTML = "";
+  api("tomorrow").then(function (r) {
+    if (r.status !== 200) { $("tomorrowSub").textContent = "לא נטען. בודקים קליטה ומנסים שוב"; return; }
+    var t = r.body, d = new Date(t.day + "T12:00:00Z");
+    var name = d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
+    var n = (t.stops || []).length + (t.jobs || []).length;
+    $("tomorrowSub").textContent = name + (n ? " · " + (t.approved ? "סידור מאושר" : "עוד לא סופי, יכול להשתנות") : "");
+    var h = [];
+    if (!n) h.push('<p class="empty">עוד לא שובץ כלום למחר</p>');
+    else {
+      var pallets = (t.stops || []).reduce(function (a, x) { return a + (x.pallets || 0); }, 0) + (t.jobs || []).reduce(function (a, x) { return a + (x.pallets || 0); }, 0);
+      h.push('<div class="list-title"><b>' + n + " תחנות" + (pallets ? " · " + pal(pallets) : "") + "</b><span>" + (t.startAt ? "יציאה " + clock(t.startAt) : "") + "</span></div>");
+    }
+    (t.stops || []).forEach(function (x, i) {
+      var l2 = [x.address, x.pallets ? pal(x.pallets) : "", x.hours ? hoursText(x.hours) : ""].filter(Boolean).join(" · ");
+      h.push('<div class="row"><div class="stop"><span class="num">' + (i + 1) + '</span><span class="main"><span class="line1"><span>' + esc(x.customer) + "</span><span>" + esc(x.eta ? "בערך " + clock(x.eta) : "") + '</span></span><span class="line2" style="display:block">' + esc(l2) + "</span></span></div></div>");
+    });
+    if ((t.jobs || []).length) {
+      h.push('<h3 style="margin:6px 2px 0;font-size:16px;color:var(--muted)">עוד בלי תעודה</h3>');
+      t.jobs.forEach(function (x) {
+        var l2 = [x.address, "פקע " + x.jobNo, x.pallets ? pal(x.pallets) : ""].filter(Boolean).join(" · ");
+        h.push('<div class="row"><div class="stop"><span class="num">•</span><span class="main"><span class="line1"><span>' + esc(x.customer) + '</span></span><span class="line2" style="display:block">' + esc(l2) + "</span></span></div></div>");
+      });
+    }
+    $("tomorrowBody").innerHTML = h.join("");
+  });
+}
+function openLoad() { if (driving) { toast("הטעינה נפתחת בעצירה"); return; } $("loadPage").classList.add("open"); setTab(tab); loadDrafts(); if (tab === "wait") loadWaiting(); }
+function setTab(t) {
+  tab = t;
+  $("tabWait").setAttribute("aria-selected", String(t === "wait"));
+  $("tabScan").setAttribute("aria-selected", String(t === "scan"));
+  $("waitPane").hidden = t !== "wait"; $("scanPane").hidden = t !== "scan";
+  renderLoadBar();
+}
+$("tabWait").onclick = function () { setTab("wait"); loadWaiting(); };
+$("tabScan").onclick = function () { setTab("scan"); };
+function loadWaiting() {
+  $("waitPane").innerHTML = '<p class="empty">טוען את הממתין למשלוח…</p>';
+  api("waiting").then(function (r) {
+    if (r.status !== 200) { $("waitPane").innerHTML = '<p class="empty">' + (r.status === 0 ? "אין קליטה" : esc(r.body.message || "לא נטען")) + "</p>"; return; }
+    waiting = r.body.pallets || []; picked = {}; renderWaiting();
+  });
+}
+function renderWaiting() {
+  if (!waiting.length) { $("waitPane").innerHTML = '<p class="empty">אין משטחים בממתין למשלוח</p>'; renderLoadBar(); return; }
+  var by = {}, order = [];
+  waiting.forEach(function (p) { if (!by[p.customer]) { by[p.customer] = []; order.push(p.customer); } by[p.customer].push(p); });
+  $("waitPane").innerHTML = order.map(function (c) {
+    return '<div class="card"><div class="cust"><span>' + esc(c) + '</span><span style="color:var(--muted);font-size:15px">' + pal(by[c].length) + "</span></div>" +
+      by[c].map(function (p) { var id = "p_" + p.woNo.replace(/[^0-9A-Za-z]/g, "_"); return '<label class="pal" for="' + id + '"><input type="checkbox" id="' + id + '" ' + (picked[p.woNo] ? "checked " : "") + 'onchange="pick(\'' + esc(p.woNo) + '\', this.checked)"><span class="what"><b>' + esc(p.woNo) + "</b> · " + esc(p.description || p.item) + "<small>" + Number(p.qty).toLocaleString("he-IL") + " יח׳" + (p.orderNo ? " · הזמנה " + esc(p.orderNo) : "") + "</small></span></label>"; }).join("") + "</div>";
+  }).join("");
+  renderLoadBar();
+}
+function pick(wo, on) { if (on) picked[wo] = true; else delete picked[wo]; renderLoadBar(); }
+function addCodes(codes) {
+  return api("load", { codes: codes }).then(function (r) {
+    if (r.status !== 200) { toast(r.status === 0 ? "אין קליטה" : (r.body.message || "לא נוסף"), "bad"); return; }
+    if (r.body.added && r.body.added.length) toast("נוספו למשאית: " + r.body.added.join(", "), "ok");
+    if (r.body.refused && r.body.refused.length) setTimeout(function () { toast(r.body.refused.map(function (x) { return x.why; }).join(" · "), "bad"); }, r.body.added && r.body.added.length ? 1800 : 0);
+    drafts = r.body.drafts || []; renderDrafts();
+    var need = r.body.needPick || [];
+    if (need.length) {
+      var c0 = need[0].customer, codes0 = need.filter(function (n) { return n.customer === c0; }).map(function (n) { return n.code; });
+      openAddrPick(c0, need[0].places, function (pick) {
+        var picks = {}; picks[c0] = pick;
+        return api("load", { codes: codes0, picks: picks }).then(function (r2) {
+          if (r2.status !== 200) { toast(r2.status === 0 ? "אין קליטה" : ((r2.body && r2.body.message) || at("fail")), "bad"); return false; }
+          if (r2.body.added && r2.body.added.length) toast("נוספו למשאית: " + r2.body.added.join(", "), "ok");
+          drafts = r2.body.drafts || []; renderDrafts(); return true;
+        });
+      });
+    }
+  });
+}
+function loadDrafts() { api("loads").then(function (r) { if (r.status === 200) { drafts = r.body.drafts || []; renderDrafts(); } }); }
+function renderDrafts() {
+  if (!drafts.length) { $("draftsPane").innerHTML = ""; renderLoadBar(); return; }
+  $("draftsPane").innerHTML = '<h3 style="margin:6px 2px 0;font-size:16px;color:var(--muted)">התעודות שנבנות במשאית</h3>' + drafts.map(function (d) {
+    return '<div class="card"><div class="cust"><span>' + esc(d.customer) + '</span><span class="state ' + (d.sent ? "sent" : "open") + '">' + (d.sent ? "נשלחה למשרד" : "טיוטה") + "</span></div>" +
+      '<div style="color:var(--muted);font-size:15px;margin:2px 0 6px">' + esc(d.docNo) + " · " + pal(d.pallets) + " · " + Number(d.qty).toLocaleString("he-IL") + " יח׳</div>" +
+      (d.items || []).map(function (it) { return '<div class="pal"><span class="what"><b>' + esc(it.woNo) + "</b><small>" + Number(it.qty).toLocaleString("he-IL") + " יח׳</small></span>" + (d.sent ? "" : '<button class="x" type="button" onclick="unload(\'' + esc(it.woNo) + '\')">הסרה</button>') + "</div>"; }).join("") + "</div>";
+  }).join("");
+  renderLoadBar();
+}
+function unload(wo) { api("unload", { woNo: wo }).then(function (r) { if (r.status === 200) { drafts = r.body.drafts || []; renderDrafts(); if (tab === "wait") loadWaiting(); } else toast(r.body.message || "לא הוסר", "bad"); }); }
+function renderLoadBar() {
+  var n = Object.keys(picked).length, open = drafts.filter(function (d) { return !d.sent; });
+  var h = [];
+  if (tab === "wait" && n > 0) h.push('<button class="btn navy big" type="button" onclick="addPicked()">הוספה למשאית · ' + (n === 1 ? "משטח אחד" : n + " משטחים") + "</button>");
+  if (open.length) h.push('<button class="btn gold big" type="button" onclick="sendLoads()">שליחה למשרד לאישור · ' + open.length + (open.length === 1 ? " תעודה" : " תעודות") + "</button>");
+  if (!h.length) h.push('<span style="color:var(--muted);font-size:15px;text-align:center">בוחרים משטחים או סורקים. התעודה נשלחת למשרד, ואחרי האישור היא תחנה במסלול.</span>');
+  $("loadBar").innerHTML = h.join("");
+}
+function addPicked() { var codes = Object.keys(picked); addCodes(codes).then(loadWaiting); }
+function sendLoads() {
+  api("send").then(function (r) {
+    if (r.status === 200) { drafts = r.body.drafts || []; renderDrafts(); toast("נשלח למשרד. אחרי האישור התעודה תופיע כתחנה", "ok"); }
+    else toast(r.status === 0 ? "אין קליטה" : (r.body.message || "לא נשלח"), "bad");
+  });
+}
+$("scanPallet").onclick = function () { scan("pallet", function (kind, text) { if (text) addCodes([text]); }); };
+$("typedAdd").onclick = function () { var v = $("typed").value.trim(); if (v) { addCodes([v]); $("typed").value = ""; } };
+
+/* ---------- רענון ---------- */
+function refreshPlan() { D.refresh(); }
+var shownPlan = null, lastNext = -1, lastKeys = null;
+function routeChanged() {
+  var keys = stops().map(function (x) { return x.key; });
+  if (lastKeys && plan) {
+    var added = stops().filter(function (x) { return lastKeys.indexOf(x.key) < 0; });
+    var gone = lastKeys.filter(function (k) { return keys.indexOf(k) < 0; }).length;
+    if (added.length) toast("המסלול עודכן: נוספה תחנה – " + added.map(function (x) { return x.customer; }).join(", "), "ok");
+    else if (gone) toast("המסלול עודכן: " + (gone === 1 ? "תחנה הוסרה" : gone + " תחנות הוסרו"), "ok");
+  }
+  lastKeys = keys;
+}
+function render() {
+  readState();
+  renderTop();
+  var before = nextIndex;
+  renderSheet();
+  if (plan !== shownPlan) { shownPlan = plan; routeChanged(); drawMap(lastNext === -1); }
+  if (before !== -1 && nextIndex !== before && nextIndex >= 0) {
+    toast("נחתם. התחנה הבאה: " + stops()[nextIndex].customer, "ok");
+    drawMap(true);
+  }
+  lastNext = nextIndex;
+}
+window.onDriverUpdate = render;
+
+/* ---------- עדכון המסך עם האתר (שלב 2b): בלי התקנה מחדש ----------
+   המסך נטען מהאתר; כשיש בנייה חדשה (version.json) — רענון ברגע בטוח: לא בנסיעה, בלי חתימות שמחכות, ובלי חלון פתוח. אחרת — פס "עדכון למסך מוכן" */
+var siteBuild = null, siteNew = false;
+function safeToReload() {
+  var open = document.querySelector(".page.open") || $("countDlg").classList.contains("open") || $("askDlg").style.display === "flex" || $("pickDlg").style.display === "flex";
+  return !driving && !(st.waiting > 0) && !open;
+}
+function checkSite() {
+  if (location.hostname !== "gold-mes.vercel.app") return;
+  fetch("/version.json?t=" + Date.now(), { cache: "no-store", credentials: "omit" }).then(function (r) { return r.json(); }).then(function (v) {
+    if (!v || !v.id) return;
+    if (siteBuild === null) { siteBuild = v.id; return; }
+    if (v.id !== siteBuild) { siteNew = true; if (safeToReload()) location.reload(); else renderTop(); }
+  }).catch(function () {});
+}
+checkSite();
+setInterval(checkSite, 300000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { checkSite(); if (siteNew && safeToReload()) location.reload(); } });
+$("settingsBtn").onclick = function () { if (driving) { toast("ההגדרות נפתחות בעצירה"); return; } D.settings(); };
+$("center").onclick = function () { follow = true; fitAll(herePoint()); };
+setInterval(function () { var was = driving; readSpeed(); if (was !== driving) renderSheet(); var h = herePoint(); if (h && me) me.setLngLat(h); else if (h && map && map.isStyleLoaded()) drawMap(false); renderTop(); }, 10000);
+initMap();
+render();
+</script>
+</body>
+</html>

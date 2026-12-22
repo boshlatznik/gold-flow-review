@@ -1,0 +1,200 @@
+# בדיקות ב־GitHub (בעלים 2.11: "Yes, main only"; 3.11: "תבצע"): הספקים מריצים, בלי קרדיטים, ובלי לתפוס את המעבד של המחשב במפעל. ראו audit/PROTOCOL.
+# תוכנית ה־CI, PR3 (בעלים דרך CTO, 24.11.2026, החלטה B): כל החבילה של בדיקות המסד רצה כל לילה שבו main השתנה — לא אחרי כל push —
+#   מפוצלת ל־4 רסיסים במקביל לפי זמנים שנמדדו (scripts/ci-timings.json, scripts/ci-select-tests.mjs). כך כשל שבחירת ה־PR דילגה עליו נראה
+#   למחרת לכל המאוחר. ריצה אדומה פותחת (או מעדכנת) Issue אחד, "Nightly full suite is red", עם העבודות שנכשלו והקישור; לילה ירוק סוגר אותו.
+#   • כל לילה שבו main השתנה (בעלים 21.11: מאז 30 שעות): npm test, npm audit, כל בדיקות המסד ב־4 רסיסים, ובדיקות הבנייה.
+#   • ליל שישי, או הפעלה ידנית: גם בדיקות הדפדפן. הפעלה ידנית — תמיד, גם בלי שינוי.
+#   • בלי שינוי: עבודה אחת קצרה ונגמר (דקה בחיוב).
+# הפעלה ידנית על ענף (אחרי שהקובץ ב־main): gh workflow run nightly-tests.yml --ref <ענף>
+# בלי סודות ובלי DATABASE_URL. foreign-order רץ גם כאן: הקובץ היחיד שהוא קורא (_test/fixtures/PO_153545.pdf) בגיט.
+# בלי קבצים מצורפים: האחסון החינמי קטן, והגיבויים משתמשים בו.
+name: Nightly tests
+
+on:
+  schedule:
+    # UTC, אחרי 23:00 בישראל
+    - cron: "30 21 * * 0-4,6"
+    - cron: "30 21 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TZ: Asia/Jerusalem
+
+concurrency:
+  group: nightly-tests
+  cancel-in-progress: false
+
+# Where jobs run (the owner 14.12.2026): a job with runs-on CI_RUNS_ON runs on GitHub-hosted ubuntu-latest while the repository variable is unset,
+# and on the plant's own runner (GOLD FLOW Server role "CI runner") when it is ["self-hosted","gold-ci"]. Those jobs use no secret, no sudo
+# and no Windows: scripts/ci-runner-routing.mjs holds them to that (npm test).
+jobs:
+  gate:
+    name: changed since last night?
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.gate.outputs.changed }}
+      weekly: ${{ steps.gate.outputs.weekly }}
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      # בעלים 21.11 ("מאשר", על חיסכון בדקות של GitHub): רק כש־main השתנה מאז הריצה הקודמת. הפעלה ידנית — תמיד
+      - name: Changed since the last night?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          weekly=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "30 21 * * 5" ]; then weekly=true; fi
+          echo "weekly=$weekly" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # שעות עם מרווח: GitHub מריץ תזמונים באיחור של עד כמה שעות
+          since=$(date -u -d "-30 hours" +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/${{ github.repository }}/commits?sha=main&since=$since&per_page=1" --jq 'length')
+          if [ "$n" -gt 0 ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "### אין שינוי ב־main מאז $since — הבדיקות לא רצו (חיסכון בדקות)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.gate.outputs.changed == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.gate.outputs.changed == 'true'
+        with:
+          node-version: 24
+      - name: The full suite in shards
+        id: shards
+        if: steps.gate.outputs.changed == 'true'
+        run: node scripts/ci-nightly-shards.mjs >> "$GITHUB_OUTPUT"
+
+  nightly:
+    name: npm test and audit
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: npm test
+        run: npm test
+      # פרצה ידועה נראית ביומן, ולא צובעת את הלילה באדום
+      - name: npm audit
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  db:
+    name: full DB suite ${{ matrix.shard }}/${{ matrix.of }}
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.gate.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: DB tests (PGlite)
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          echo "### Full DB suite ${{ matrix.shard }}/${{ matrix.of }} (~${{ matrix.seconds }} s recorded)" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          # shellcheck disable=SC2086
+          # scripts/run-db-tests.mjs, like the PR shards (code review 13.12): one process per file with --test-force-exit, a hung file killed
+          # and named after 4 minutes, an engine crash run once more. Before, one crash turned the whole shard red
+          node scripts/run-db-tests.mjs $TESTS 2>&1 | tee db.log
+      - name: Failing tests
+        if: failure()
+        run: |
+          { echo "#### Failing in shard ${{ matrix.shard }}"; grep -E "^not ok|✖ " db.log | sed -E 's/^/- /' | head -40; } >> "$GITHUB_STEP_SUMMARY"
+
+  # זמן־ממשי: קבצי המסד שתלויים ביום ובשעה בישראל, ב־TZ=UTC ובשעון JavaScript שמוזז ל־00:30 ול־23:30 (scripts/test-db-clock.mjs).
+  # פצצת שעון חדשה (נפלה ב־1.12.2026 בין 00:00 ל־02:00 ואחרי 23:00) נראית כאן למחרת, ולא רק כשה־CI במקרה רץ בשעה הלא נכונה
+  # weekly since 13.12 (the owner, code review: "כן"): ~20 minutes a night was the largest nightly job. Friday night, or a manual run
+  clock:
+    name: night clock guard
+    needs: gate
+    if: needs.gate.outputs.changed == 'true' && needs.gate.outputs.weekly == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: DB tests at 00:30 and 23:30 Israel time
+        run: npm run test:db:clock
+
+  build:
+    name: build tests
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build tests
+        run: npm run test:build
+
+  browser:
+    name: browser tests
+    needs: gate
+    if: needs.gate.outputs.changed == 'true' && needs.gate.outputs.weekly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Browser tests
+        env:
+          E2E_BROWSER: chrome
+        run: npm run test:e2e
+
+  # התראה: ריצה אדומה פותחת Issue אחד (או מוסיפה לו תגובה), והלילה הירוק הבא סוגר אותו. ה־CTO רואה אותו בלי לחפש בריצות
+  alert:
+    name: alert on a red night
+    needs: [gate, nightly, db, clock, build, browser]
+    if: always() && needs.gate.outputs.changed == 'true'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Open, update or close the red-run issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: node scripts/ci-nightly-alert.mjs

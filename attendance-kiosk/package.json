@@ -1,0 +1,11 @@
+{
+  "name": "gold-flow-attendance-kiosk-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Test-only dependencies of attendance-kiosk/ (a QR decoder, a JavaScript parser and a browser driver). Not part of the app; installed by the attendance-kiosk CI job only.",
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "jsqr": "1.4.0",
+    "playwright": "1.63.0"
+  }
+}

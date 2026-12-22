@@ -1,0 +1,99 @@
+# בדיקות לפני שגרסה עולה לאתר (בעלים, 23.10: "איזה בדיקות כדאי להגדיר. אני רוצה לשפר את האתר").
+# Vercel שולח אירוע לכל גרסה שנבנתה (vercel.deployment.ready). כאן רצות שתי בדיקות, וכל אחת מדווחת ל־Vercel בשם
+# משלה. ב־Vercel → Settings → Deployment Checks בוחרים את שתיהן, ואז גרסה עוברת לאתר רק אחרי ששתיהן עברו.
+#   • "GOLD FLOW: code"  — בדיקת טיפוסים (tsc) ו־lint לקוד האתר (src). ~2 דקות.
+#   • "GOLD FLOW: smoke" — הגרסה החדשה עצמה: דפים, קבצי JS/CSS, שרת ההתחברות והמסד (scripts/smoke.mjs). ~1 דקה.
+#     ואחריה אותה גרסה בדפדפן אמיתי: הדף עולה ומתעורר, וכל קובץ קוד נטען בלי שגיאה (scripts/smoke-load.mjs). ~1 דקה נוספת.
+# החבילה המלאה (מסד + דפדפן, ~35 דקות) רצה אצלנו לפני כל "תעלה" — לא כאן.
+# שים לב: npm run build אינו מפעיל עוד מיגרציות. הגירת production נדרשת כפעולה נפרדת, מבוקרת ומאושרת,
+# עם אימות יעד המסד, בדיקת תאימות לגרסה החיה ותוכנית שחזור — לפני קוד שתלוי בסכמה החדשה.
+# אירוע repository_dispatch מפעיל רק קובץ שנמצא בענף הראשי (main).
+name: Deployment checks
+
+on:
+  repository_dispatch:
+    types: ["vercel.deployment.ready"]
+
+permissions:
+  contents: read
+  statuses: write
+  checks: write
+  # Notify Vercel קורא את פרטי הריצה (list jobs) — בלי זה: "Resource not accessible by integration"
+  actions: read
+
+# a newer deployment of the same branch supersedes the older one (its result is never promoted). A production deployment (main) never cancels,
+# and an event with no branch in its payload gets a group of its own
+concurrency:
+  group: deployment-checks-${{ github.event.client_payload.git.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event.client_payload.git.ref != '' && github.event.client_payload.git.ref != 'main' }}
+
+# production (main) deployments only (6.12, Actions minutes): a preview deployment's code is already checked by ci / checks on its PR.
+# An event with no branch in its payload still runs (fail safe).
+# Where jobs run (the owner 14.12.2026): a job with runs-on CI_RUNS_ON runs on GitHub-hosted ubuntu-latest while the repository variable is unset,
+# and on the plant's own runner (GOLD FLOW Server role "CI runner") when it is ["self-hosted","gold-ci"]. Those jobs use no secret, no sudo
+# and no Windows: scripts/ci-runner-routing.mjs holds them to that (npm test).
+jobs:
+  code:
+    name: code
+    if: github.event.client_payload.git.ref == 'main' || github.event.client_payload.git.ref == ''
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Types
+        run: npx tsc --noEmit
+      - name: Lint (site code)
+        run: npx eslint src
+      - name: Notify Vercel
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: "GOLD FLOW: code"
+
+  smoke:
+    name: smoke
+    if: github.event.client_payload.git.ref == 'main' || github.event.client_payload.git.ref == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Smoke test the new deployment
+        run: node scripts/smoke.mjs "${{ github.event.client_payload.url }}"
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      # הגרסה בדפדפן אמיתי (CTO 25.11.2026, scripts/smoke-load.mjs): ב־25.11 בדיקת העשן עברה על גרסה שאף מסך לא עלה בה — כל קובץ ענה 200,
+      # והתקלה הייתה בריצה שלו. כאן /login חייב לעלות ולהתעורר, וכל קובץ קוד של הגרסה נטען ראשון בדף נקי. באותה עבודה ("GOLD FLOW: smoke"),
+      # כדי שהשער ב־Vercel יחול בלי הגדרה חדשה. Playwright בגרסה של package-lock (קבצי השורש נמצאים גם ב־sparse-checkout)
+      - name: Playwright version (from the lockfile)
+        id: pw
+        run: echo "v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      # the browser download (~150 MB) is cached per Playwright version; the system libraries are still installed by --with-deps
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Chromium for the browser check
+        run: |
+          v="${{ steps.pw.outputs.v }}"
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$v"
+          npx playwright install --with-deps chromium
+      - name: The new deployment comes up in a browser, and every script file loads
+        run: node scripts/smoke-load.mjs "${{ github.event.client_payload.url }}"
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - name: Notify Vercel
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: "GOLD FLOW: smoke"

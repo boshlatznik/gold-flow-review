@@ -1,0 +1,169 @@
+# GOLD FLOW Server releases (docs/specs/gold-flow-server.md §7; gold-flow-server/release/KEY.md). No click per release (the owner 1.12, "אם
+# הוא בדוק העדכון יעודכן"): a merge to main that changes gold-flow-server/ is released by itself, ONLY if
+#   1. the merged PR carried the label agent-approved and quoted the owner's yes (release/approved.mjs, the gate checked again after the merge);
+#   2. the release key is set (release/release-key.pub is not "none") — until the owner creates it, every run stops here and publishes nothing;
+#   3. the bundle builds twice to the same bytes, the host and its tests pass, and the MSIX installs, sets up, self-tests and uninstalls;
+#   4. the manifest is signed in the environment server-release (deployment branch: main only), which alone holds GF_RELEASE_PRIVATE_KEY.
+# Any failed step: nothing is published. The release goes to the public Blob prefix server-releases/<version>/ and the site records it
+# only after checking the signature with the same public key. The key is never generated here: the owner creates it (KEY.md).
+# The Node core is what servers update by themselves. Beside it goes the Windows package for the site's download card (the owner 2.12.2026:
+# "שים את התוכנה להורדה שתהיה באתר"): until the Store listing exists (installer/STORE.md) it is signed with a certificate made in this
+# run, whose private key is deleted right after signing, so it vouches for this release's package only. An admin trusts its .cer once per
+# computer (LocalMachine\TrustedPeople) and installs by hand: nothing is installed by itself. The manifest does not list the package.
+name: server-release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gold-flow-server/**"
+      - "!gold-flow-server/**/*.md"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: server-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: approve, build and test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      - name: The merged PR carried agent-approved and the owner's quoted yes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" > prs.json
+          node gold-flow-server/release/approved.mjs prs.json ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: The release key is set (else nothing is published)
+        shell: pwsh
+        run: |
+          node -e "import('./gold-flow-server/release/manifest.mjs').then(m => { const k = m.readPublicKey(require('fs').readFileSync('gold-flow-server/release/release-key.pub','utf8')); if (!k) { console.error('release/release-key.pub is not set: the owner creates the release key (release/KEY.md). Nothing is published.'); process.exit(1) } console.log('release key id ' + m.keyId(k)) })"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Bundle twice, the same bytes (reproducible)
+        working-directory: gold-flow-server/app
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs dist-a
+          node build.mjs dist
+          $a = Get-Content -Raw dist-a/files.json; $b = Get-Content -Raw dist/files.json
+          if ($a -ne $b) { throw "two builds of the same source differ" }
+      - name: Host and its tests
+        shell: pwsh
+        run: |
+          dotnet restore gold-flow-server/host/tests/GoldFlowServer.Host.Tests.csproj --locked-mode
+          dotnet build gold-flow-server/host/tests/GoldFlowServer.Host.Tests.csproj -c Release --no-restore
+          $env:GF_REQUIRE_WINDOWS = "1"
+          $env:GF_TEST_NODE = (Get-Command node).Source
+          $env:GF_TEST_APP_DIR = (Resolve-Path gold-flow-server/app/dist).Path
+          $env:GF_TEST_HOST_EXE = (Resolve-Path gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe).Path
+          & gold-flow-server/host/tests/bin/Release/net48/GoldFlowServer.Host.Tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: MSIX install test
+        shell: pwsh
+        run: |
+          ./gold-flow-server/installer/build-msix.ps1 -HostExe gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe -AppDist gold-flow-server/app/dist -NodeExe (Get-Command node).Source -Out "$env:RUNNER_TEMP/GoldFlowServer.msix" -Publisher "CN=GOLD FLOW Test"
+          ./gold-flow-server/installer/ci-install-test.ps1 -Msix "$env:RUNNER_TEMP/GoldFlowServer.msix" -Publisher "CN=GOLD FLOW Test"
+      - name: The package for the site's download (signed with a key that is deleted right after)
+        shell: pwsh
+        run: |
+          $msix = Join-Path $env:RUNNER_TEMP "GoldFlowServer-download.msix"
+          ./gold-flow-server/installer/build-msix.ps1 -HostExe gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe -AppDist gold-flow-server/app/dist -NodeExe (Get-Command node).Source -Out $msix -Publisher "CN=GOLD FLOW Server"
+          ./scripts/server-msix-sign.ps1 -Msix $msix -Subject "CN=GOLD FLOW Server" -OutDir (Join-Path $env:RUNNER_TEMP "installer") | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - name: The classic zip for a Windows that can't take the MSIX (Server 2019), tested like the package
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "installer/GoldFlowServer-classic.zip"
+          ./gold-flow-server/installer/build-classic.ps1 -HostExe gold-flow-server/host/bin/Release/net48/GoldFlowServer.exe -AppDist gold-flow-server/app/dist -NodeExe (Get-Command node).Source -Out $zip
+          ./gold-flow-server/installer/ci-classic-test.ps1 -Zip $zip
+          "classic zip sha256: $((Get-FileHash $zip -Algorithm SHA256).Hash)" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-installer
+          path: ${{ runner.temp }}/installer
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-dist
+          path: gold-flow-server/app/dist
+          retention-days: 7
+
+  publish:
+    name: sign and publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # the only place the release key exists; the environment's deployment branch rule allows main only
+    environment: server-release
+    # bash with pipefail: "make.mjs | tee" must stop the job when signing is refused (13.12: a missing key passed through the tee and
+    # the run went on to upload)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-dist
+          path: dist
+      # before signing: the manifest names the install packages by sha256, so the host's updater installs only these bytes (0.24.0)
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-installer
+          path: installer
+      - name: Sign (no Hashavshevet file, no file that is not a bundle; the install packages by hash)
+        env:
+          GF_RELEASE_PRIVATE_KEY: ${{ secrets.GF_RELEASE_PRIVATE_KEY }}
+        run: node gold-flow-server/release/make.mjs dist out installer | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the release store and record it on the site
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          GF_SITE: https://gold-mes.vercel.app
+        run: |
+          # only the Blob client, the site's own version, next to publish.mjs: not the site's whole dependency tree
+          npm install --prefix gold-flow-server/release --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "@vercel/blob@$(node -p "require('./package-lock.json').packages['node_modules/@vercel/blob'].version")"
+          version="$(node -p "require('./gold-flow-server/version.json').version")"
+          # the package and its certificate first, beside where the manifest will be (the site's download card: installerUrls); never
+          # overwritten. Then the release itself: the card offers a package only for a release the site recorded. A re-run of the same run
+          # (rerun-failed-jobs: the same artifacts) finds its own files already there: the same sha256 is kept, other bytes stop the run.
+          node --input-type=module -e '
+            import { createRequire } from "node:module";
+            import { createHash } from "node:crypto";
+            import { readFileSync } from "node:fs";
+            // the Blob client installed just above, next to publish.mjs
+            const { put, head } = createRequire(`${process.cwd()}/gold-flow-server/release/publish.mjs`)("@vercel/blob");
+            const v = process.argv[1];
+            const sha = (b) => createHash("sha256").update(b).digest("hex");
+            for (const [name, type] of [["GoldFlowServer.msix", "application/msix"], ["GoldFlowServer.cer", "application/pkix-cert"], ["GoldFlowServer-classic.zip", "application/zip"]]) {
+              const path = `server-releases/${v}/${name}`;
+              const bytes = readFileSync(`installer/${name}`);
+              const there = await head(path).catch(() => null);
+              if (there) {
+                const res = await fetch(there.url);
+                if (!res.ok) throw new Error(`${path} exists but could not be read: HTTP ${res.status}`);
+                if (sha(Buffer.from(await res.arrayBuffer())) !== sha(bytes)) throw new Error(`${path} already holds other bytes: not overwritten`);
+                console.log(`already there, same sha256: ${path}`);
+                continue;
+              }
+              const r = await put(path, bytes, { access: "public", addRandomSuffix: false, allowOverwrite: false, contentType: type });
+              console.log(`uploaded ${r.pathname}`);
+            }
+          ' "$version"
+          node gold-flow-server/release/publish.mjs "out/$version"
+      - name: For the Defender submission (spec section 8)
+        run: |
+          echo "Submit the files above to Microsoft Defender (https://www.microsoft.com/wdsi/filesubmission) as software developer." >> "$GITHUB_STEP_SUMMARY"

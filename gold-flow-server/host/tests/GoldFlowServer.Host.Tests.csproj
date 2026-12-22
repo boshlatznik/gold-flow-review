@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The host's tests: a plain console runner (no test framework to fetch). Exit code 0 = all passed.
+       On Windows CI (GF_REQUIRE_WINDOWS=1) the Windows tests must run, not be passed over: Job Object, pipe ACL, Event Log, a real
+       service install with sc.exe. Elsewhere only the platform-free tests run (DACL logic, config without BOM, the pipe vocabulary). -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>GoldFlowServer.Host.Tests</AssemblyName>
+    <RootNamespace>GoldFlow.Server.Tests</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GoldFlowServer.Host.csproj" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.DirectoryServices.AccountManagement" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

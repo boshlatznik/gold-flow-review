@@ -1,0 +1,448 @@
+{
+  "source": "Gold-server\\SQLGOLD · GOLD_LETTER_PLMS",
+  "rules": {
+    "order": [
+      "customers",
+      "items",
+      "orders",
+      "work_orders",
+      "deliveries"
+    ],
+    "missingLink": "stop-and-ask",
+    "dates": "stored as in the source; displayed 04.10.2026",
+    "numbering": "the new system numbering stays as it is: imported work orders get new numbers from the regular series; the old POID is kept in work_orders.legacy_no (\"פקע ישנה\"), shown on the card and searchable (user decision 2026-10-04, replaces \"continue after the highest imported number\")",
+    "emptyFields": "a field that is empty in every sample row is not imported without a separate question; it is listed in the summary, and raised again if read-old-fields.ps1 shows it filled in many rows (user decision 2026-10-04)",
+    "users": "old users are imported as workers with a username and no email; old passwords are never copied — the manager sets a new password per worker",
+    "pastUsers": "old users who are no longer here go to past_users (locked, information only, not manageable or selectable); the dry run asks per old user: current worker or past user. Every worker removed in the future also goes there (user decision 2026-10-04)",
+    "sync": "continuous one-way sync old -> new, near real time; agent = scheduled task on Gold-server as GOLD (Windows auth, no stored password); a work order edited in the new system stops syncing from that edit on (user decision 2026-10-04)"
+  },
+  "decisions": [
+    {
+      "table": "customers",
+      "old": "tbl_PO.CustomerName",
+      "example": "חברת לקוח ה (1991) בע\"מ",
+      "new": "customers.name",
+      "decision": "approved",
+      "note": "one customer per distinct name; the name is the old id (no other key in the source)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "all",
+      "old": "(old id of every imported row)",
+      "new": "legacy_map(source_table, old_id, new_table, new_id, imported_at)",
+      "decision": "approved (option A)",
+      "note": "new table, added only after the full mapping and the dry run are approved",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "customers",
+      "old": "Tbl_PO_Gilion.Customer",
+      "example": "רואי שוקולד בע\"מ",
+      "new": "customers.name",
+      "decision": "approved",
+      "note": "merged with tbl_PO.CustomerName into one list of distinct names; names found only here are listed separately in the dry run",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.CatalogID",
+      "example": "BORM106",
+      "new": "items.item_code",
+      "decision": "approved",
+      "note": "work orders link through tbl_PO.CatalogID; CatalogUID goes to legacy_map as the old id",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.Description",
+      "example": "לוח פנים ל- 12 לוחות משחק - Borm106",
+      "new": "items.description",
+      "decision": "approved",
+      "note": "copied as is, no translation",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.UnitofMeasure",
+      "example": null,
+      "new": null,
+      "decision": "not imported",
+      "note": "empty in every sample row; ask again if read-old-fields.ps1 shows it is filled in many rows",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.ProducedQty",
+      "example": null,
+      "new": null,
+      "decision": "not imported",
+      "note": "empty in every sample row; quantities come from the work orders",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.GroupUID",
+      "example": "322598f6-dbc2-4e8e-9ea1-c51f6546ddba",
+      "new": null,
+      "decision": "not imported",
+      "note": "technical grouping of the old system (tbl_Groups), not a product category",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.UserUID",
+      "example": "cb4f54da-49ad-48c0-9b07-a1c0ad50a438",
+      "new": "legacy_map (link to the imported old user)",
+      "decision": "approved: keep the link through the imported users",
+      "note": "items have no created-by field; the old users are imported as workers (username, no email, no old password)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "items",
+      "old": "tbl_Catalog.Created",
+      "example": "2021-05-31T11:52:10.940",
+      "new": "items.created_at",
+      "decision": "approved",
+      "note": "saved exactly as in the source; displayed 31.05.2021",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.UserID",
+      "example": "Jamal",
+      "new": "members.username (lower case) + display name",
+      "decision": "approved",
+      "note": "the link to work orders, steps and movements (tbl_PO.UserID etc.); case variants merge into one worker",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "deliveries",
+      "old": "(none)",
+      "new": null,
+      "decision": "nothing to import",
+      "note": "the old system has no delivery notes. Work orders in the middle continue in the new system and get delivery notes there",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.Status = Completed",
+      "new": "work_orders.status done + imported stock movement (counts as already shipped, not a delivery note)",
+      "decision": "approved (option A)",
+      "note": "finished work orders do not enter the shipping queue",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "quantity at the old station ממתין למשלוח (tbl_POSteps.StepID, not closed, CurrentQty > 0)",
+      "new": "route step ship = active, not marked shipped",
+      "decision": "approved (user rule)",
+      "note": "everything at ממתין למשלוח goes to the new shipping station and the shipping queue; this wins over Completed. The dry run lists these work orders",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.Description",
+      "example": "Jamal",
+      "new": "members.display_name (fallback: username)",
+      "decision": "approved",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.PrefDictionaryID",
+      "example": null,
+      "new": null,
+      "decision": "not imported (empty in every sample row)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.DisplayOptions",
+      "example": null,
+      "new": null,
+      "decision": "not imported (empty in every sample row)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.MappingInfo",
+      "example": null,
+      "new": null,
+      "decision": "not imported (empty in every sample row)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.Password",
+      "new": null,
+      "decision": "never read, never imported",
+      "note": "the manager sets a new password per worker",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.AccessType",
+      "example": 1,
+      "new": null,
+      "decision": "not imported",
+      "note": "every old user is imported as a worker (operator); managers are created by the manager with an email",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "users",
+      "old": "tbl_Users.GroupUID",
+      "example": "5e1a0b6f-dc7a-477b-b92d-b7c8aafc6214",
+      "new": null,
+      "decision": "not imported (option 3)",
+      "note": "the group holds no machines; the manager assigns machines per worker after the import",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "machines",
+      "old": "tbl_Machines.MachineID",
+      "example": "SP102E",
+      "new": "match to an existing machines.name",
+      "decision": "approved",
+      "note": "identical name matched automatically; every other machine is listed in the dry run (map / add on its station from tbl_StepMachines / do not import); non-machines like NIAR HADERA listed separately",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "machines",
+      "old": "tbl_Machines.Description",
+      "example": "מ.מ 2000",
+      "new": "name of a machine added as new; shown next to each machine in the matching list",
+      "decision": "approved (recommendation)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_POStepMachine.MachineID at step נייר (paper suppliers, not machines)",
+      "example": "NIAR HADERA → ספק יד",
+      "new": "orders.center_traits.paper.vendor (new attribute שם ספק הנייר)",
+      "decision": "approved (option A, recommendation)",
+      "note": "paper-station \"machines\" are suppliers and are not imported as machines",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders",
+      "old": "tbl_PO (one row)",
+      "new": "one order per old work order",
+      "decision": "approved (option A)",
+      "note": "combination parents (e.g. 6037C) are not orders; they come in as combination work orders with wo_parts",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.POID",
+      "example": "170679 / 38515C",
+      "new": "work_orders.legacy_no (\"פקע ישנה\"); new wo_no and job_no from the new series",
+      "decision": "approved (user: keep new numbering, link by old WO number)",
+      "note": "POUID goes to legacy_map",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders",
+      "old": "tbl_PO.CatalogID",
+      "example": "7290000529004",
+      "new": "orders.item_code + link to items.item_code; description from tbl_Catalog.Description",
+      "decision": "approved",
+      "note": "code not found in tbl_Catalog = missing link, stops in the dry run",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders/work_orders",
+      "old": "tbl_PO.RequestedQty",
+      "example": 5330,
+      "new": "orders.qty_ordered + work_orders.qty (gross_qty = qty, no waste)",
+      "decision": "approved",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.Status",
+      "example": "Created / Completed",
+      "new": "work_orders.status: Created→draft (release screen; no route → draft without process), Available/InProcess→released, Suspended→released (listed separately), Completed/Closed→done (counted as shipped except qty at ממתין למשלוח), Aborted/Deleted→cancelled",
+      "decision": "approved (option B: only finished ones become done)",
+      "note": "every imported work order gets a status; an unknown status stops in the dry run",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.LotID",
+      "example": "",
+      "new": null,
+      "decision": "not imported (empty in every sample row)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders/work_orders",
+      "old": "tbl_PO.Created",
+      "example": "2026-02-22T19:16:50.277",
+      "new": "work_orders.created_at + orders.created_at + spec.openedOn",
+      "decision": "approved",
+      "note": "saved as in the source, shown 22.02.2026",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders",
+      "old": "tbl_PO.RequestedDate",
+      "example": "2026-02-11",
+      "new": "orders.due_date + orders.original_due_date",
+      "decision": "approved",
+      "note": "kept exactly, no 20-workday floor, even if in the past; open late work orders will show as late on the alerts screen",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.AvailTime",
+      "example": "2026-02-22T19:16:50.310",
+      "new": "legacy movement \"שחרור לרצפה\" (card: released at)",
+      "decision": "approved (option B)",
+      "note": "only when AvailTime is more than a minute after Created; otherwise ignored",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.StartTime",
+      "example": "2020-07-28T14:45:37.853",
+      "new": "legacy movement \"תחילת ייצור\"",
+      "decision": "approved",
+      "note": "no movement when empty",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.EndTime + tbl_PO.EndUserID",
+      "example": "2020-10-15T10:21:00 / haim",
+      "new": "legacy movement \"הפקע הסתיימה\" with the worker (current or past user)",
+      "decision": "approved",
+      "note": "no movement when empty",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.UserID",
+      "example": "tom / the owner",
+      "new": "work_orders.created_by (\"נפתחה ע״י\"), linked to the worker decided in the old-system tab (current / past / linked); case variants are one person",
+      "decision": "approved",
+      "note": "an undecided user stops the work order for a decision",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.Priority",
+      "example": 0,
+      "new": null,
+      "decision": "not imported (option 3)",
+      "note": "every imported work order gets the default priority",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.Maketo",
+      "example": false,
+      "new": null,
+      "decision": "not imported (option 3)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.ParentPOID",
+      "example": "",
+      "new": "work_orders.linked = the parent work order new number (lookup: parent / children)",
+      "decision": "approved",
+      "note": "parent not found = missing link, stops for a question (import without the link / do not import)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_PO.RouteID",
+      "example": "MASTER",
+      "new": null,
+      "decision": "not imported (option 3)",
+      "note": "the real routing comes from Tbl_PO_Actual_Route",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "route",
+      "old": "Tbl_PO_Actual_Route.Rework",
+      "example": null,
+      "new": "route_steps.rework (second pass at the same station)",
+      "decision": "approved (user: rework is a second pass; built in the new system)",
+      "note": "the split at the die-cut defaults to the first die-cut pass; the route screen can move it to another pass",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "route",
+      "old": "Tbl_PO_Actual_Route.StepID + Sequence + tbl_POSteps.Status",
+      "new": "route_steps (center by identical name; any other name asked in the dry run) in Sequence order, status from tbl_POSteps",
+      "decision": "approved",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "route",
+      "old": "Tbl_PO_Actual_Route.Quantity",
+      "example": 1000,
+      "new": "legacy_map note next to the imported station (read-only source)",
+      "decision": "approved (option 2)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "route",
+      "old": "Tbl_PO_Actual_Route.RelatedPOID",
+      "example": "1000190",
+      "new": "legacy_map note (read-only source)",
+      "decision": "approved (option 3: meaning unknown, kept read-only)",
+      "note": "meaning found in procs: the linked pre-press PO (PO_PRE_PRESS=TRUE) whose tags propagate. User: in the new system that link belongs to the price quote, so no pre-press link on import; stays read-only",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "route",
+      "old": "Tbl_PO_Actual_Route.Origin",
+      "example": "New",
+      "new": "legacy_map note next to the imported station (read-only source)",
+      "decision": "approved (option 2)",
+      "note": "New = route created, Updated = route edited (DataLogicLayer.dll); written only by SP_MOBILE_CREATE_PO_ROUTE, read by none of the 599 modules",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "combination",
+      "old": "Tbl_PO_Gilion.GilionPOID + PoType",
+      "example": "POID 6033, GilionPOID 6037C, PoType E",
+      "new": "the C work order becomes a combination (sheet_ups > 0); each E row becomes a wo_parts row of it, child_wo_id = the E work order",
+      "decision": "approved",
+      "note": "a missing C or E stops the sync with a question. User: a C can be copied from a regular or a C work order, never from an E (built)",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "combination",
+      "old": "Tbl_PO_Gilion.MultQty",
+      "example": 1,
+      "new": "E row: wo_parts.ups (units of that part per sheet); C row: work_orders.sheet_ups (units per sheet)",
+      "decision": "approved",
+      "note": "from SP_MOBILE_CREATE_PO_GILION: E = SheetQty of the part, C = sum of its E rows. A C sum that differs from its parts stops the sync with a question",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "work_orders",
+      "old": "tbl_d_PO tag Customer_Order_Number (also Tbl_PO_Gilion.OrderNumber)",
+      "example": "6320171",
+      "new": "orders.order_no (הזמנת לקוח)",
+      "decision": "approved",
+      "note": "read by the agent with the PO row; updated on every sync while the job is still synced",
+      "decidedAt": "2026-10-04"
+    },
+    {
+      "table": "orders",
+      "old": "tbl_d_PO (78 tags in use, grouped by station: PT_PP, PT_KODAK, PT_PRINT, PT_FOL, PT_UV, PT_LM, PT_ST, PT_CUT, PT_WI, PT_JO, PT_GL, PT_PK, WIP, Const)",
+      "new": "orders.center_traits per station (new trait fields where none existed), free-text tags as station_notes, PO_ITEMS_IN_SHEET → per_sheet, PO_ORIGINAL_QTY → qty_ordered, PO_Type/OrderPriority read-only",
+      "decision": "approved",
+      "note": "rules: values as written; לא and empty not imported; no tag dropped silently (unknown tags reported). Exact tag → field list: src/lib/mes/legacy/tags.ts. Not imported: PO_PRE_PRESS*, PO_REL, Remark, CU_SPLIT_GILION. tbl_d_Catalog / tbl_d_POSPO / tbl_d_RouteItem: only empty or constant values. tbl_d_POStep goes with the steps import.",
+      "decidedAt": "2026-10-04"
+    }
+  ],
+  "open": [
+    "items: waiting for read-old-fields.ps1 (tbl_Catalog samples, tbl_d_Catalog fields)",
+    "work_orders: waiting for read-old-fields.ps1 (tbl_d_PO fields)"
+  ]
+}

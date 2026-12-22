@@ -1,0 +1,4 @@
+id=ENTRANCE-1
+secret=PASTE-THE-32-BYTE-BASE64URL-SECRET-FROM-THE-SITE-HERE
+url=https://gold-mes.vercel.app/punch
+plant=Plant name

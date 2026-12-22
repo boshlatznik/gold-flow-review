@@ -1,0 +1,111 @@
+{
+  "comment": "The roles page of the first-run setup (docs/specs/gold-flow-server.md §1). The ids and modules are the site's (src/lib/mes/rules/gold-server.ts SERVER_ROLES, ROLE_MODULES, PROFILE_ROLES, PROFILE_OFF_ROLES: profiles pre-tick, profilesOff are shown as this computer's but left off); gold-flow-server/test/setup-catalog.test.mjs holds them equal. A role is only a group of modules: only the ticked roles' modules go into config/core.json.",
+  "dataCapGb": 100,
+  "mainFreeGb": 110,
+  "supplierModules": ["supplier-print", "printers", "cache"],
+  "roles": [
+    {
+      "id": "main",
+      "kind": "plant",
+      "available": true,
+      "keepsData": true,
+      "printing": false,
+      "modules": ["backup", "monitor", "cache", "files"],
+      "name": { "he": "שרת ראשי", "en": "Main server" },
+      "line": { "he": "גיבוי לילי של האתר, מטמון ועותק של הקבצים והנתונים", "en": "Nightly backup of the site, a cache, and a copy of the files and data" },
+      "needs": { "he": "צריך: כונן קבוע עם 110GB פנויים לפחות (עד 100GB בשימוש)", "en": "Needs: a fixed drive with at least 110 GB free (up to 100 GB used)" }
+    },
+    {
+      "id": "print",
+      "kind": "plant",
+      "available": true,
+      "keepsData": true,
+      "printing": true,
+      "modules": ["print", "printers", "cache"],
+      "name": { "he": "תחנת הדפסה", "en": "Printing station" },
+      "line": { "he": "מדפיס שלטים, מדבקות ותעודות מהאתר במדפסות של המחשב הזה", "en": "Prints signs, labels and delivery notes from the site on this computer's printers" },
+      "needs": { "he": "צריך: מדפסת אחת לפחות שמותקנת במחשב", "en": "Needs: at least one printer installed on this computer" }
+    },
+    {
+      "id": "erp",
+      "kind": "plant",
+      "available": true,
+      "keepsData": false,
+      "printing": false,
+      "modules": ["erp-hashavshevet"],
+      "name": { "he": "מחבר חשבשבת", "en": "Hashavshevet connector" },
+      "line": { "he": "מחבר את האתר לחשבשבת: שאילתות, גיבוי וקליטת תעודות", "en": "Connects the site to Hashavshevet: queries, backups and importing delivery notes" },
+      "needs": { "he": "צריך: חשבשבת מותקנת במחשב הזה, שרת ה-SQL שלה פועל, וחשבון Windows עם גישה אליה. בגרסה הזו רק גילוי, לקריאה בלבד: שום דבר לא נכתב לחשבשבת", "en": "Needs: Hashavshevet on this computer, its SQL server running, and a Windows account with access to it. This version only discovers, read only: nothing is written to Hashavshevet" }
+    },
+    {
+      "id": "whatsapp",
+      "kind": "plant",
+      "available": true,
+      "keepsData": false,
+      "printing": false,
+      "modules": ["whatsapp"],
+      "name": { "he": "WhatsApp", "en": "WhatsApp worker" },
+      "line": { "he": "מכשיר מקושר לגיבוי של בוט הארוחות", "en": "A linked device that backs up the meals bot" },
+      "needs": { "he": "צריך: טלפון לסריקת קוד QR פעם אחת", "en": "Needs: a phone to scan a QR code once" }
+    },
+    {
+      "id": "attendance",
+      "kind": "plant",
+      "available": true,
+      "keepsData": false,
+      "printing": false,
+      "modules": ["adkanit", "lumen"],
+      "name": { "he": "נוכחות: עדכנית ושעון לומן", "en": "Attendance: Adkanit and the Lumen clock" },
+      "line": { "he": "מעביר את קובץ הנוכחות לעדכנית, ומשלים באתר החתמות משעון לומן (קריאה בלבד)", "en": "Carries the attendance file exported on the site to the folder Adkanit reads, and reads the punches from the Lumen clock on the network (read only) to fill in what the site is missing" },
+      "needs": { "he": "צריך: עדכנית מותקנת במחשב הזה, והתיקייה שהיא קוראת ממנה את adclock.dat. שעון לומן נמצא לבד ברשת (פורט 4370)", "en": "Needs: Adkanit on this computer, and the folder it reads adclock.dat from. The Lumen clock is found on the network by itself (port 4370)" }
+    },
+    {
+      "id": "kiosk",
+      "kind": "plant",
+      "available": true,
+      "keepsData": false,
+      "printing": false,
+      "modules": ["kiosk"],
+      "name": { "he": "שעון כניסה (QR)", "en": "Entrance clock (QR)" },
+      "line": { "he": "מציג ברשת המקומית את קוד ה-QR של שעון הנוכחות לפי השעה של האתר", "en": "Shows the attendance clock's QR on the local network, by the site's time" },
+      "needs": { "he": "צריך: רשת מקומית אל מחשב הכניסה. נפתחת יציאה 8788 לרשת המקומית בלבד", "en": "Needs: a local network to the entrance computer. Port 8788 is opened to the local network only" }
+    },
+    {
+      "id": "ci",
+      "kind": "plant",
+      "available": true,
+      "vendorOnly": true,
+      "keepsData": false,
+      "printing": false,
+      "modules": ["ci-runner"],
+      "name": { "he": "מריץ בדיקות (CI)", "en": "CI runner" },
+      "line": { "he": "מריץ את הבדיקות של GitHub על המחשב הזה במקום בענן, בלי לגעת במפעל", "en": "Runs GitHub's checks on this computer instead of the cloud, apart from the plant" },
+      "needs": { "he": "צריך: Windows עם WSL2 (לא Server 2019), 8GB זיכרון, 40GB פנויים ב-C:, וקוד רישום מ-GitHub. רץ בחשבון נפרד בלי הרשאות ובלי גישה לרשת המפעל", "en": "Needs: Windows with WSL2 (not Server 2019), 8 GB of memory, 40 GB free on C:, and a GitHub registration token. Runs under its own account with no rights and no access to the plant's network" }
+    },
+    {
+      "id": "supplier-print",
+      "kind": "supplier",
+      "available": true,
+      "keepsData": true,
+      "printing": true,
+      "modules": ["supplier-print", "printers", "cache"],
+      "name": { "he": "הדפסה אצל ספק חיצוני", "en": "External supplier printing" },
+      "line": { "he": "מדפיס אצל הספק את השילוט, המדבקות והתעודות של העבודות שנותבו אליו", "en": "Prints, at the supplier, the signs, labels and notes of the jobs routed to it" },
+      "needs": { "he": "צריך: קוד חיבור של ספק ומדפסת אחת לפחות במחשב", "en": "Needs: a supplier pairing code and at least one printer on this computer" }
+    }
+  ],
+  "profiles": {
+    "gold-server": ["main", "print", "whatsapp", "attendance", "kiosk"],
+    "main-server": ["main", "print", "whatsapp", "attendance", "kiosk"],
+    "print-only": ["print"],
+    "customer-default": ["main", "print", "kiosk"],
+    "external-supplier": ["supplier-print"]
+  },
+  "profilesOff": {
+    "gold-server": ["ci"],
+    "main-server": ["erp"],
+    "print-only": [],
+    "customer-default": [],
+    "external-supplier": []
+  }
+}

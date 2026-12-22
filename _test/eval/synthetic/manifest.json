@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "description": "דוגמאות בדויות (לקוחות, כתובות ומספרים שהומצאו) לבדיקה העצמית של המדידה. אין כאן נתון אמיתי.",
+  "cases": [
+    {
+      "id": "syn-order-body",
+      "customer": "אקמה אריזות בדוי",
+      "note": "הזמנה בגוף המייל: השער מחליט (בלי AI: צריך AI)",
+      "expected": {
+        "class": "customer_order",
+        "orderNo": "PO-90001",
+        "lines": [
+          {
+            "itemCode": "BOX-1",
+            "qty": 3000
+          }
+        ]
+      }
+    },
+    {
+      "id": "syn-order-forwarded",
+      "customer": "אקמה אריזות בדוי",
+      "note": "הזמנה של לקוח שאיש צוות העביר: לא נסגרת כ\"מייל פנימי\"",
+      "expected": {
+        "class": "customer_order",
+        "orderNo": "PO-90002",
+        "lines": [
+          {
+            "itemCode": "BOX-2",
+            "qty": 1500
+          }
+        ]
+      }
+    },
+    {
+      "id": "syn-our-po",
+      "note": "הזמנת רכש שלנו לספק, לפי הנושא",
+      "expected": {
+        "class": "supplier_po"
+      }
+    },
+    {
+      "id": "syn-our-delivery-note",
+      "note": "תעודת משלוח שלנו, לפי הנושא",
+      "expected": {
+        "class": "delivery_note"
+      }
+    },
+    {
+      "id": "syn-quote-out",
+      "customer": "אקמה אריזות בדוי",
+      "note": "הצעת מחיר שיצאה מאיש צוות",
+      "expected": {
+        "class": "customer_quote"
+      }
+    },
+    {
+      "id": "syn-quote-request",
+      "customer": "אקמה אריזות בדוי",
+      "note": "בקשה של לקוח להצעת מחיר",
+      "expected": {
+        "class": "customer_quote"
+      }
+    },
+    {
+      "id": "syn-graphics-approval",
+      "customer": "אקמה אריזות בדוי",
+      "note": "אישור גרפיקה להדפסה",
+      "expected": {
+        "class": "graphics"
+      }
+    },
+    {
+      "id": "syn-open-orders",
+      "customer": "אקמה אריזות בדוי",
+      "note": "דוח הזמנות פתוחות",
+      "expected": {
+        "class": "open_orders_report"
+      }
+    },
+    {
+      "id": "syn-recall",
+      "customer": "אקמה אריזות בדוי",
+      "note": "ביטול שליחה של Outlook",
+      "expected": {
+        "class": "system"
+      }
+    },
+    {
+      "id": "syn-not-supplied",
+      "note": "מקרה ברשימה שהמייל שלו עוד לא נמסר: נספר כחסר, לא נמדד",
+      "fixture": "missing",
+      "expected": {
+        "class": "customer_order"
+      }
+    }
+  ]
+}

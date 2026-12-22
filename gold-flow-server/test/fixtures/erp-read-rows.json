@@ -1,0 +1,11 @@
+{
+  "companies": [{ "name": "OT2016" }, { "name": "DEMO2017" }],
+  "customers": [
+    { "key": "10001", "name": "לקוח לדוגמה א בע\"מ", "taxId": "514000001", "address": "רחוב הדוגמה 1", "city": "עיר דוגמה", "phone": "03-0000000", "email": "orders@example.test", "agent": 2, "agentName": "סוכן לדוגמה", "terms": "שוטף + 60", "balance": -3363 },
+    { "key": "10002", "name": "Example Packaging Ltd", "taxId": null, "address": null, "city": "Example City", "phone": null, "email": null, "agent": 0, "agentName": null, "terms": "מזומן" }
+  ],
+  "items": [
+    { "key": "BOX0001", "name": "קופסה לדוגמה", "alterNum": "DOT100001", "currency": "ש\"ח", "price": 1.25 },
+    { "key": "GL-00002", "name": "Example tray", "alterNum": null, "currency": "$", "price": 0.087 }
+  ]
+}

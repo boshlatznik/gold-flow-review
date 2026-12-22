@@ -1,0 +1,52 @@
+# מחיקת ענף שחזור ב־Neon (the owner 25.11.2026: "תוסיף workflow למחיקת הענף"). restore.yml משאיר את הענף שאליו שוחזר הגיבוי
+# (restore-<לילה>-<שעה>) כדי שאפשר יהיה לעבור אליו; כשכבר אין בו צורך מוחקים אותו כאן, במקום ידנית ב־Neon.
+# מי מפעיל: הבעלים, או Claude אחרי "כן" של הבעלים למחיקת הענף הזה בשמו (מחיקת נתונים): Actions → Delete a restore branch → Run workflow.
+#   apply כבוי (ברירת המחדל): רק מראה איזה ענף יימחק. לא נוגע בכלום.
+#   apply דולק: מוחק את הענף הזה בלבד.
+# הבדיקות לפני מחיקה (scripts/neon-branch-delete.mjs): שם של ענף שחזור בלבד, ענף אחד בדיוק בשם הזה, לא ענף ברירת המחדל (המסד החי),
+# לא מוגן, אין ענפים שנוצרו ממנו, והכתובת שלו שונה מכתובת המסד החי.
+# סודות: NEON_API_KEY, NEON_PROJECT_ID, DATABASE_URL_BACKUP (רק להשוואת הכתובת) — אותם סודות של restore.yml.
+name: Delete a restore branch
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "שם הענף ב־Neon, למשל restore-2026-11-25-1007"
+        required: true
+      apply:
+        description: "למחוק באמת? בלי סימון: רק מראה מה יימחק"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Delete the restore branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          LIVE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          BRANCH: ${{ inputs.branch }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          code=0
+          node scripts/neon-branch-delete.mjs > out.txt 2>&1 || code=$?
+          cat out.txt
+          { echo "### Delete a restore branch"; cat out.txt; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

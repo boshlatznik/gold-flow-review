@@ -1,0 +1,1323 @@
+{
+  "comment": "Every text of the setup, the self-test and the status window, in Hebrew and English (docs/specs/gold-flow-server.md §1: these are admin screens, he/en only). {0} {1} are filled in by the code. gold-flow-server/test/setup-catalog.test.mjs checks every key used in the C# is here with both languages.",
+  "app.name": {
+    "he": "GOLD FLOW Server",
+    "en": "GOLD FLOW Server"
+  },
+  "wiz.title": {
+    "he": "הגדרה ראשונה",
+    "en": "First-run setup"
+  },
+  "wiz.back": {
+    "he": "הקודם",
+    "en": "Back"
+  },
+  "wiz.next": {
+    "he": "הבא",
+    "en": "Next"
+  },
+  "wiz.finish": {
+    "he": "סיום",
+    "en": "Finish"
+  },
+  "wiz.cancel": {
+    "he": "ביטול",
+    "en": "Cancel"
+  },
+  "wiz.lang.title": {
+    "he": "שפה",
+    "en": "Language"
+  },
+  "wiz.lang.body": {
+    "he": "באיזו שפה להציג את ההגדרה ואת חלון המצב?",
+    "en": "Which language should the setup and the status window use?"
+  },
+  "wiz.pair.title": {
+    "he": "חיבור לאתר",
+    "en": "Connect to the site"
+  },
+  "wiz.pair.body": {
+    "he": "1. פותחים באתר את הדף {0} (ספק: את המסך שלו באתר).\n2. לוחצים \"הוספת שרת\": מופיע קוד של 8 תווים, תקף לרבע שעה.\n3. מקלידים אותו כאן ולוחצים \"בדוק את הקוד\". אין מפתח להדביק.",
+    "en": "1. On the site, open {0} (a supplier: its own screen on the site).\n2. Press \"Add server\": a code of 8 characters appears, valid for 15 minutes.\n3. Type it here and press \"Check the code\". There is no key to paste."
+  },
+  "wiz.pair.site": {
+    "he": "כתובת האתר",
+    "en": "Site address"
+  },
+  "wiz.pair.check": {
+    "he": "בדוק את הקוד",
+    "en": "Check the code"
+  },
+  "wiz.pair.checking": {
+    "he": "בודק את הקוד מול האתר…",
+    "en": "Checking the code with the site…"
+  },
+  "wiz.pair.okPlant": {
+    "he": "מחובר למפעל: {0} (פרופיל {1}). בדקו שזה השם הנכון.",
+    "en": "Connected to the plant: {0} (profile {1}). Check that this is the right name."
+  },
+  "wiz.pair.okSupplier": {
+    "he": "מחובר כספק: {0}, של {1}. בדקו שזה השם הנכון.",
+    "en": "Connected as the supplier {0}, of {1}. Check that this is the right name."
+  },
+  "wiz.roles.title": {
+    "he": "מה המחשב הזה עושה?",
+    "en": "What does this computer do?"
+  },
+  "wiz.roles.body": {
+    "he": "סמנו רק את מה שהמחשב הזה צריך לעשות. רק המודולים של התפקידים שסומנו יופעלו. תפקיד שהמחשב לא עומד בדרישות שלו מופיע באדום ואי אפשר לסמן אותו.",
+    "en": "Tick only what this computer should do. Only the ticked roles' modules are turned on. A role this computer does not meet is shown in red and cannot be ticked."
+  },
+  "wiz.roles.network": {
+    "he": "לחפש מדפסות גם ברשת (לא מסומן כברירת מחדל)",
+    "en": "Also look for printers on the network (off by default)"
+  },
+  "wiz.roles.offline": {
+    "he": "מצב לא מקוון: דף לקריאה בלבד ברשת המקומית כשאין אינטרנט (פותח פתחה אחת בחומת האש, לרשת המקומית בלבד)",
+    "en": "Offline mode: a read-only page on the local network when the internet is down (opens one port in the firewall, local network only)"
+  },
+  "wiz.roles.offlineCode": {
+    "he": "קוד כניסה לדף הלא מקוון (6 עד 12 ספרות; זו לא הסיסמה של האתר). ריק = להשאיר את הקוד הקיים",
+    "en": "The offline page's sign-in code (6 to 12 digits; not the site password). Empty = keep the current code"
+  },
+  "wiz.data.title": {
+    "he": "תיקיית הנתונים",
+    "en": "Data folder"
+  },
+  "wiz.data.body": {
+    "he": "כאן נשמרים הגיבויים, המטמון והעותקים. עד {0}GB. מומלץ כונן שאינו כונן המערכת (בדרך כלל D:).",
+    "en": "Backups, cache and copies are kept here, up to {0} GB. A drive other than the system drive is best (usually D:)."
+  },
+  "wiz.data.browse": {
+    "he": "בחירה…",
+    "en": "Browse…"
+  },
+  "wiz.data.drive": {
+    "he": "כונן {0}: {1}GB פנויים",
+    "en": "Drive {0}: {1} GB free"
+  },
+  "wiz.data.system": {
+    "he": "(כונן המערכת)",
+    "en": "(the system drive)"
+  },
+  "wiz.data.cap": {
+    "he": "כמה מקום לכל היותר (GB):",
+    "en": "At most how much space (GB):"
+  },
+  "wiz.apply.title": {
+    "he": "התקנה ובדיקה עצמית",
+    "en": "Setting up and self-test"
+  },
+  "wiz.apply.again": {
+    "he": "נסה שוב",
+    "en": "Try again"
+  },
+  "wiz.apply.openStatus": {
+    "he": "לפתוח את חלון המצב בסיום",
+    "en": "Open the status window at the end"
+  },
+  "wiz.apply.testing": {
+    "he": "מריץ בדיקה עצמית…",
+    "en": "Running the self-test…"
+  },
+  "apply.folders": {
+    "he": "יוצר את התיקיות ומגדיר את ההרשאות שלהן…",
+    "en": "Creating the folders and setting their permissions…"
+  },
+  "apply.config": {
+    "he": "כותב את ההגדרות…",
+    "en": "Writing the settings…"
+  },
+  "apply.service": {
+    "he": "מפעיל מחדש את השירות…",
+    "en": "Restarting the service…"
+  },
+  "apply.noService": {
+    "he": "השירות GoldFlowServer לא מותקן במחשב הזה ({0}). התקינו את GOLD FLOW Server מחדש לפי הדף https://gold-mes.vercel.app/downloads והריצו את ההגדרה שוב.",
+    "en": "The GoldFlowServer service is not installed on this computer ({0}). Install GOLD FLOW Server again from https://gold-mes.vercel.app/downloads and run the setup again."
+  },
+  "apply.serviceSlow": {
+    "he": "השירות לא עלה תוך 30 שניות. הבדיקה העצמית למטה תראה למה; אם היא אדומה, לחצו \"נסה שוב\" בעוד דקה.",
+    "en": "The service did not come up within 30 seconds. The self-test below shows why; if it is red, press \"Try again\" in a minute."
+  },
+  "apply.failed": {
+    "he": "ההתקנה נעצרה: {0}",
+    "en": "The setup stopped: {0}"
+  },
+  "setup.admin": {
+    "he": "צריך הרשאות מנהל: קליק ימני על GOLD FLOW Server (או על PowerShell) ← \"הפעל כמנהל\", ואז שוב.",
+    "en": "Administrator rights are needed: right-click GOLD FLOW Server (or PowerShell) → \"Run as administrator\", then again."
+  },
+  "setup.codeUsed": {
+    "he": "הקוד כבר נוצל בניסיון הזה. תקנו את מה שכתוב למעלה, צרו קוד חדש באתר והריצו שוב.",
+    "en": "The code was used by this try. Fix what is written above, make a new code on the site and run it again."
+  },
+  "pair.format": {
+    "he": "הקוד צריך להיות 8 תווים, למשל 7KQ3-9XMP.",
+    "en": "The code must be 8 characters, for example 7KQ3-9XMP."
+  },
+  "pair.invalid": {
+    "he": "הקוד שגוי, כבר נוצל, או שעברה רבע שעה. צרו קוד חדש: פותחים את {0}, לוחצים \"הוספת שרת\", ומקלידים כאן את הקוד החדש.",
+    "en": "The code is wrong, already used, or older than 15 minutes. Make a new one: open {0}, press \"Add server\" and type the new code here."
+  },
+  "pair.tooMany": {
+    "he": "יותר מדי ניסיונות עם קוד שגוי. חכו שעה, צרו קוד חדש ונסו שוב.",
+    "en": "Too many tries with a wrong code. Wait an hour, make a new code and try again."
+  },
+  "roles.none": {
+    "he": "לא סומן אף תפקיד. סמנו לפחות תפקיד אחד (בדרך כלל \"שרת ראשי\") ולחצו \"הבא\".",
+    "en": "No role is ticked. Tick at least one (usually \"Main server\") and press \"Next\"."
+  },
+  "roles.offByProfile": {
+    "he": "שייך למחשב הזה, וכבוי בברירת המחדל: מסמנים אותו כשמחליטים להפעיל את השלב הזה במפעל. בגרסה הזו הוא רק קורא, ושום דבר לא נכתב לחשבשבת.",
+    "en": "Belongs to this computer and is off by default: tick it when the plant decides to start this stage. In this version it only reads; nothing is written to Hashavshevet."
+  },
+  "roles.supplierAlone": {
+    "he": "\"הדפסה אצל ספק חיצוני\" לא באה יחד עם תפקידים של המפעל. בטלו את הסימון של שאר התפקידים.",
+    "en": "\"External supplier printing\" does not go with plant roles. Untick the other roles."
+  },
+  "req.unknown": {
+    "he": "תפקיד לא מוכר בגרסה הזו.",
+    "en": "A role this version does not know."
+  },
+  "req.supplierCodeOnly": {
+    "he": "רק עם קוד חיבור של ספק.",
+    "en": "Only with a supplier's pairing code."
+  },
+  "req.plantCodeOnly": {
+    "he": "לא במחשב של ספק.",
+    "en": "Not on a supplier's computer."
+  },
+  "req.notInThisVersion": {
+    "he": "עוד לא בגרסה הזו. הוא יופיע לבד אחרי עדכון של התוכנה, אין מה לעשות עכשיו.",
+    "en": "Not in this version yet. It appears by itself after an update; nothing to do now."
+  },
+  "req.mainDisk": {
+    "he": "אין במחשב כונן קבוע עם {0}GB פנויים. פנו מקום באחד הכוננים (או חברו כונן נוסף) ופתחו את ההגדרה מחדש.",
+    "en": "No fixed drive on this computer has {0} GB free. Free up space on a drive (or add one) and open the setup again."
+  },
+  "req.printer": {
+    "he": "אין מדפסת מותקנת במחשב הזה. התקינו את המדפסת ב־Windows לכל המשתמשים ופתחו את ההגדרה מחדש.",
+    "en": "No printer is installed on this computer. Install the printer in Windows for all users and open the setup again."
+  },
+  "data.empty": {
+    "he": "לא נבחרה תיקייה. לחצו \"בחירה…\" ובחרו תיקייה, למשל D:\\GoldFlowServer.",
+    "en": "No folder is chosen. Press \"Browse…\" and pick one, for example D:\\GoldFlowServer."
+  },
+  "data.notLocal": {
+    "he": "צריך תיקייה בכונן מקומי, למשל D:\\GoldFlowServer.",
+    "en": "It must be a folder on a local drive, for example D:\\GoldFlowServer."
+  },
+  "data.driveRoot": {
+    "he": "לא שורש של כונן: בחרו תיקייה בתוכו.",
+    "en": "Not the root of a drive: choose a folder in it."
+  },
+  "data.noDrive": {
+    "he": "הכונן הזה לא נמצא במחשב. בחרו תיקייה באחד הכוננים שברשימה למטה.",
+    "en": "That drive is not on this computer. Pick a folder on one of the drives listed below."
+  },
+  "data.notFixed": {
+    "he": "זה כונן נשלף או כונן רשת. בחרו תיקייה בכונן קבוע מהרשימה למטה.",
+    "en": "That is a removable or network drive. Pick a folder on a fixed drive from the list below."
+  },
+  "data.underInstall": {
+    "he": "לא בתוך תיקיית ההתקנה: שום דבר לא נכתב שם.",
+    "en": "Not inside the install folder: nothing is written there."
+  },
+  "data.system": {
+    "he": "לא בתוך תיקיית Windows או Program Files.",
+    "en": "Not inside the Windows or Program Files folder."
+  },
+  "data.cap": {
+    "he": "הגבול צריך להיות בין 1 ל־100GB.",
+    "en": "The cap must be between 1 and 100 GB."
+  },
+  "site.bad": {
+    "he": "כתובת האתר לא תקינה. כותבים אותה כך: https://gold-mes.vercel.app",
+    "en": "The site address is not valid. Write it like this: https://gold-mes.vercel.app"
+  },
+  "site.https": {
+    "he": "כתובת האתר חייבת להתחיל ב־https://‏, למשל https://gold-mes.vercel.app",
+    "en": "The site address must start with https://, for example https://gold-mes.vercel.app"
+  },
+  "site.badAnswer": {
+    "he": "האתר ענה תשובה לא צפויה. בדקו שכתובת האתר נכונה ונסו שוב בעוד דקה. אם זה חוזר, צלמו את המסך ושלחו לתמיכה.",
+    "en": "The site gave an unexpected answer. Check the site address and try again in a minute. If it happens again, send a screenshot to support."
+  },
+  "site.dns": {
+    "he": "אין חיבור לאתר: שם האתר לא נמצא. בדקו שהכתובת כתובה נכון ושהמחשב מחובר לאינטרנט (נסו לפתוח את האתר בדפדפן במחשב הזה).",
+    "en": "No connection to the site: its name was not found. Check the address and that this computer is on the internet (try opening the site in a browser here)."
+  },
+  "site.timeout": {
+    "he": "אין חיבור לאתר: הוא לא ענה בזמן. בדקו את החיבור לאינטרנט ונסו שוב בעוד דקה.",
+    "en": "No connection to the site: it did not answer in time. Check the internet connection and try again in a minute."
+  },
+  "site.tls": {
+    "he": "אין חיבור מאובטח לאתר. בדקו שהשעה והתאריך של המחשב נכונים, ושחומת אש או proxy בארגון לא חוסמים את האתר, ונסו שוב.",
+    "en": "No secure connection to the site. Check that this computer's date and time are right and that no firewall or proxy blocks the site, then try again."
+  },
+  "site.unreachable": {
+    "he": "אין חיבור לאתר. בדקו שהמחשב מחובר לאינטרנט ושאפשר לפתוח את האתר בדפדפן במחשב הזה. אם יש proxy בארגון, ודאו שהוא מאפשר את האתר.",
+    "en": "No connection to the site. Check that this computer is on the internet and can open the site in a browser. If there is a proxy, make sure it allows the site."
+  },
+  "site.refused": {
+    "he": "האתר סירב לבקשה. צרו קוד חדש ב־{0} ונסו שוב. אם זה חוזר, צלמו את המסך ושלחו לתמיכה.",
+    "en": "The site refused the request. Make a new code at {0} and try again. If it happens again, send a screenshot to support."
+  },
+  "site.revoked": {
+    "he": "המחשב נותק מהאתר (שם לחצו \"נתק שרת\"). כדי לחבר אותו שוב: צרו קוד ב־{0}, ובחלון המצב לחצו \"שינוי תפקידים\" והקלידו את הקוד בעמוד \"חיבור לאתר\".",
+    "en": "This computer was disconnected on the site (\"Disconnect server\"). To connect it again: make a code at {0}, then in the status window press \"Change roles\" and type the code on the \"Connect to the site\" page."
+  },
+  "site.notConfigured": {
+    "he": "האתר עוד לא מוכן לחבר שרתים. פנו לתמיכה של GOLD FLOW.",
+    "en": "The site is not ready to connect servers yet. Contact GOLD FLOW support."
+  },
+  "site.noKey": {
+    "he": "מפתח המכשיר חסר במחשב הזה, ולכן צריך לחבר אותו מחדש: צרו קוד ב־{0}, ובחלון המצב לחצו \"שינוי תפקידים\" והקלידו אותו.",
+    "en": "This computer's device key is missing, so it must be connected again: make a code at {0}, then press \"Change roles\" in the status window and type it."
+  },
+  "st.title": {
+    "he": "בדיקה עצמית של GOLD FLOW Server",
+    "en": "GOLD FLOW Server self-test"
+  },
+  "st.green": {
+    "he": "תקין",
+    "en": "OK"
+  },
+  "st.yellow": {
+    "he": "לתשומת לב",
+    "en": "Note"
+  },
+  "st.red": {
+    "he": "תקלה",
+    "en": "Problem"
+  },
+  "st.fix": {
+    "he": "מה לעשות",
+    "en": "What to do"
+  },
+  "st.summary.ok": {
+    "he": "סיכום: הכל תקין.",
+    "en": "Summary: all good."
+  },
+  "st.summary.red": {
+    "he": "סיכום: יש תקלה. ההתקנה לא הושלמה עד שהיא תתוקן.",
+    "en": "Summary: there is a problem. The setup is not complete until it is fixed."
+  },
+  "st.setup.missing": {
+    "he": "ההגדרה הראשונה לא הושלמה.",
+    "en": "The first-run setup has not been completed."
+  },
+  "st.setup.ok": {
+    "he": "ההגדרה נשמרה. תפקידים: {0}",
+    "en": "The setup is saved. Roles: {0}"
+  },
+  "st.service.missing": {
+    "he": "השירות GoldFlowServer לא מותקן.",
+    "en": "The GoldFlowServer service is not installed."
+  },
+  "st.service.notRunning": {
+    "he": "השירות GoldFlowServer לא רץ (מצב: {0}).",
+    "en": "The GoldFlowServer service is not running (state: {0})."
+  },
+  "st.service.ok": {
+    "he": "השירות GoldFlowServer רץ.",
+    "en": "The GoldFlowServer service is running."
+  },
+  "st.pipe.none": {
+    "he": "השירות לא עונה בחלון המצב המקומי. {0}",
+    "en": "The service does not answer on the local status pipe. {0}"
+  },
+  "st.pipe.otherConfig": {
+    "he": "השירות רץ עם הגדרות אחרות מאלה שנשמרו עכשיו.",
+    "en": "The service runs with other settings than the ones just saved."
+  },
+  "st.pipe.ok": {
+    "he": "השירות עונה ורץ עם התפקידים שנבחרו.",
+    "en": "The service answers and runs with the chosen roles."
+  },
+  "st.acl.bad": {
+    "he": "הרשאות שגויות ב־{0} קבצים או תיקיות. הראשון: {1}",
+    "en": "Wrong permissions on {0} files or folders. The first: {1}"
+  },
+  "st.acl.ok": {
+    "he": "ההרשאות של כל הקבצים והתיקיות תקינות.",
+    "en": "Every file and folder has the right permissions."
+  },
+  "st.config.bad": {
+    "he": "קובץ הגדרות פגום או עם BOM: {0}",
+    "en": "A settings file is broken or has a BOM: {0}"
+  },
+  "st.config.ok": {
+    "he": "קבצי ההגדרות תקינים (UTF-8 בלי BOM).",
+    "en": "The settings files are valid (UTF-8 without a BOM)."
+  },
+  "st.site.ok": {
+    "he": "החיבור לאתר תקין ({1}): {0}",
+    "en": "The connection to the site works ({1}): {0}"
+  },
+  "st.site.bad": {
+    "he": "החיבור לאתר נכשל: {0} ({1})",
+    "en": "The connection to the site failed: {0} ({1})"
+  },
+  "st.clock.off": {
+    "he": "השעון של המחשב רחוק מהשעון של האתר ב־{0} שניות.",
+    "en": "This computer's clock is {0} seconds away from the site's."
+  },
+  "st.clock.ok": {
+    "he": "השעון של המחשב תואם לאתר.",
+    "en": "This computer's clock matches the site."
+  },
+  "st.data.ok": {
+    "he": "תיקיית הנתונים {0} כתיבה, {1}GB פנויים, גבול {2}GB.",
+    "en": "The data folder {0} is writable, {1} GB free, cap {2} GB."
+  },
+  "st.data.low": {
+    "he": "בתיקיית הנתונים {0} נשארו רק {1}GB (גבול {2}GB).",
+    "en": "Only {1} GB left for the data folder {0} (cap {2} GB)."
+  },
+  "st.data.bad": {
+    "he": "אי אפשר לכתוב בתיקיית הנתונים {0}: {1}",
+    "en": "Cannot write to the data folder {0}: {1}"
+  },
+  "st.modules.later": {
+    "he": "המודולים האלה של התפקידים שנבחרו יגיעו בגרסה מאוחרת יותר: {0}",
+    "en": "These modules of the chosen roles come in a later version: {0}"
+  },
+  "st.modules.ok": {
+    "he": "כל המודולים של התפקידים שנבחרו נמצאים בגרסה הזו.",
+    "en": "Every module of the chosen roles is in this version."
+  },
+  "st.printers.none": {
+    "he": "לא נמצאה מדפסת במחשב הזה.",
+    "en": "No printer was found on this computer."
+  },
+  "st.printers.ok": {
+    "he": "נמצאו {0} מדפסות במחשב.",
+    "en": "{0} printers were found on this computer."
+  },
+  "fix.runSetup": {
+    "he": "הריצו את ההגדרה שוב: בחלון המצב לחצו \"שינוי תפקידים\" (אין צורך בקוד חדש).",
+    "en": "Run the setup again: in the status window press \"Change roles\" (no new code is needed)."
+  },
+  "fix.reinstall": {
+    "he": "התקינו שוב את GOLD FLOW Server לפי הדף {0} (השורה להתקנה), ואז לחצו \"נסה שוב\".",
+    "en": "Install GOLD FLOW Server again from {0} (the install line), then press \"Try again\"."
+  },
+  "fix.startService": {
+    "he": "הפעילו את השירות: Win+R, ‏services.msc, ‏\"GOLD FLOW Server\" ← Start, ולחצו \"נסה שוב\". אם הוא נופל שוב: חלון המצב ← \"פתח תיקיית יומנים\", ושלחו לתמיכה את היומן האחרון.",
+    "en": "Start the service: Win+R, services.msc, \"GOLD FLOW Server\" → Start, and press \"Try again\". If it stops again: status window → \"Open the log folder\", and send support the newest log."
+  },
+  "fix.restartService": {
+    "he": "הפעילו מחדש את השירות GOLD FLOW Server ולחצו \"נסה שוב\".",
+    "en": "Restart the GOLD FLOW Server service and press \"Try again\"."
+  },
+  "fix.network": {
+    "he": "בדקו שהמחשב מחובר לאינטרנט ושאפשר לפתוח את האתר בדפדפן, ושהשעה של המחשב נכונה, ולחצו \"נסה שוב\".",
+    "en": "Check that this computer is on the internet and can open the site in a browser, and that its clock is right, then press \"Try again\"."
+  },
+  "fix.repair": {
+    "he": "צרו קוד חדש ב־{0}, ובחלון המצב לחצו \"שינוי תפקידים\" והקלידו אותו בעמוד \"חיבור לאתר\".",
+    "en": "Make a new code at {0}, then in the status window press \"Change roles\" and type it on the \"Connect to the site\" page."
+  },
+  "fix.clock": {
+    "he": "כוונו את השעון לסנכרון אוטומטי (Win+R, ‏timedate.cpl ← Internet Time ← Change settings ← Update now) ולחצו \"נסה שוב\".",
+    "en": "Set the clock to sync by itself (Win+R, timedate.cpl → Internet Time → Change settings → Update now) and press \"Try again\"."
+  },
+  "fix.disk": {
+    "he": "פנו מקום בכונן או בחרו כונן אחר.",
+    "en": "Free some space on the drive or choose another drive."
+  },
+  "fix.printer": {
+    "he": "התקינו מדפסת לכל המחשב (לא רק למשתמש אחד).",
+    "en": "Install a printer for the whole computer (not for one user only)."
+  },
+  "status.title": {
+    "he": "מצב",
+    "en": "Status"
+  },
+  "status.selftest": {
+    "he": "בדיקה עצמית",
+    "en": "Self-test"
+  },
+  "status.logs": {
+    "he": "פתח תיקיית יומנים",
+    "en": "Open the logs folder"
+  },
+  "status.roles": {
+    "he": "שינוי תפקידים",
+    "en": "Change roles"
+  },
+  "status.uninstall": {
+    "he": "הסרה",
+    "en": "Uninstall"
+  },
+  "status.notPaired": {
+    "he": "המחשב לא מחובר לאתר.",
+    "en": "This computer is not connected to the site."
+  },
+  "status.paired": {
+    "he": "מחובר אל: {0} ({1})",
+    "en": "Connected to: {0} ({1})"
+  },
+  "status.roles.line": {
+    "he": "תפקידים: {0}",
+    "en": "Roles: {0}"
+  },
+  "status.data": {
+    "he": "תיקיית נתונים: {0}",
+    "en": "Data folder: {0}"
+  },
+  "status.version": {
+    "he": "גרסה: {0}",
+    "en": "Version: {0}"
+  },
+  "status.versionHost": {
+    "he": "גרסה: {0} (תוכנת ההתקנה: {1})",
+    "en": "Version: {0} (installed host: {1})"
+  },
+  "status.service.ok": {
+    "he": "השירות רץ ועונה.",
+    "en": "The service is running and answers."
+  },
+  "status.service.none": {
+    "he": "השירות לא עונה. לחצו \"בדיקה עצמית\".",
+    "en": "The service does not answer. Press \"Self-test\"."
+  },
+  "status.uninstall.body": {
+    "he": "ההסרה נעשית ב־Windows: הגדרות ← אפליקציות ← GOLD FLOW Server ← הסרה. היא מסירה את התוכנה ואת השירות. ההגדרות, היומנים והנתונים נשארים ב־{0} ובתיקיית הנתונים, והמחשב נשאר ברשימה באתר עד שלוחצים שם \"נתק שרת\".",
+    "en": "Uninstalling is done in Windows: Settings → Apps → GOLD FLOW Server → Uninstall. It removes the program and its service. The settings, logs and data stay in {0} and in the data folder, and the computer stays on the site's list until \"Disconnect server\" is pressed there."
+  },
+  "apply.noEventLog": {
+    "he": "לא נרשם מקור ביומן האירועים של Windows ({0}). השירות ממשיך לכתוב ליומנים שלו.",
+    "en": "The Windows Event Log source was not registered ({0}). The service still writes its own logs."
+  },
+  "qr.scan": {
+    "he": "סרקו עם WhatsApp בטלפון ← מכשירים מקושרים ← קישור מכשיר",
+    "en": "Scan with WhatsApp on the phone → Linked devices → Link a device"
+  },
+  "tray.open": {
+    "he": "פתח את חלון המצב",
+    "en": "Open the status window"
+  },
+  "tray.exit": {
+    "he": "סגור את הסמל (השירות ממשיך לרוץ)",
+    "en": "Close the icon (the service keeps running)"
+  },
+  "st.release.ok": {
+    "he": "רצה גרסה {0} של התוכנה, חתומה ובדוקה {1}",
+    "en": "Release {0} of the program runs, signed and checked {1}"
+  },
+  "st.release.trial": {
+    "he": "(בתקופת בדיקה של 5 דקות)",
+    "en": "(on its 5-minute trial)"
+  },
+  "st.release.package": {
+    "he": "רצה הגרסה שהגיעה עם ההתקנה ({0}).",
+    "en": "The version that came with the install runs ({0})."
+  },
+  "st.release.refused": {
+    "he": "גרסה שהורדה לא עברה את בדיקת החתימה ולא הופעלה: {0}",
+    "en": "A downloaded release failed the signature check and was not run: {0}"
+  },
+  "fix.release": {
+    "he": "השירות ממשיך עם הגרסה שהגיעה עם ההתקנה. שמרו חבילת תמיכה ושלחו אותה: ייתכן שקובץ שונה במחשב.",
+    "en": "The service carries on with the version that came with the install. Save a support bundle and send it: a file may have been changed on this computer."
+  },
+  "cut.noRole": {
+    "he": "התפקיד WhatsApp לא מסומן במחשב הזה. סמנו אותו בהגדרה ואז העבירו.",
+    "en": "The WhatsApp role is not ticked on this computer. Tick it in the setup, then move it."
+  },
+  "cut.confirm": {
+    "he": "לפני ההעברה: בדקו באתר (ניהול ← ארוחות ← אוטומציה) שהמחשב הראשי (bot-box) עבד ב־5 הדקות האחרונות, והריצו שוב עם ‎--confirm-primary.",
+    "en": "Before the move: check on the site (Admin → Meals → Automation) that the primary (bot-box) worked in the last 5 minutes, then run again with --confirm-primary."
+  },
+  "cut.noOld": {
+    "he": "לא נמצאה התוכנה הישנה (GoldFlowHost 1.2.3) במחשב הזה: אין ממה להעביר.",
+    "en": "The old program (GoldFlowHost 1.2.3) is not on this computer: nothing to move from."
+  },
+  "cut.oldBroken": {
+    "he": "קובץ ההגדרות של התוכנה הישנה פגום.",
+    "en": "The old program's settings file is broken."
+  },
+  "cut.noKey": {
+    "he": "בהגדרות של התוכנה הישנה אין מפתח worker של WhatsApp (gfw_).",
+    "en": "The old program's settings have no WhatsApp worker key (gfw_)."
+  },
+  "cut.noTask": {
+    "he": "המשימה \"GOLD FLOW Host\" לא נמצאה: אי אפשר להחזיר אותה אם ההעברה תיכשל, ולכן לא מעבירים.",
+    "en": "The task \"GOLD FLOW Host\" was not found: it could not be brought back if the move fails, so nothing is moved."
+  },
+  "cut.stopOld": {
+    "he": "עוצר את התוכנה הישנה (המשימה \"GOLD FLOW Host\")…",
+    "en": "Stopping the old program (the task \"GOLD FLOW Host\")…"
+  },
+  "cut.stopped": {
+    "he": "התוכנה הישנה נעצרה ({0} תהליכים נסגרו).",
+    "en": "The old program stopped ({0} processes closed)."
+  },
+  "cut.copied": {
+    "he": "הקישור של WhatsApp הועתק (התיקייה הישנה נשארה כמו שהיא).",
+    "en": "The WhatsApp link was copied (the old folder is left as it was)."
+  },
+  "cut.noAuth": {
+    "he": "לתוכנה הישנה אין קישור שמור: יידרש קוד QR חדש.",
+    "en": "The old program has no saved link: a new QR code will be needed."
+  },
+  "cut.waiting": {
+    "he": "ממתין שהמודול יגיע למצב {0} (עד {1} שניות)…",
+    "en": "Waiting for the module to reach {0} (up to {1} seconds)…"
+  },
+  "cut.ok": {
+    "he": "WhatsApp עבר לתוכנה החדשה ומחובר. התוכנה הישנה כבויה (לא נמחקה).",
+    "en": "WhatsApp moved to the new program and is connected. The old program is off (not deleted)."
+  },
+  "cut.dryOk": {
+    "he": "הרצת הניסיון עברה: הכל מוכן חוץ מהחיבור עצמו. להחזרה: cutover whatsapp --undo",
+    "en": "The dry run passed: everything is ready but the connection itself. To go back: cutover whatsapp --undo"
+  },
+  "cut.notConnected": {
+    "he": "המודול לא התחבר בזמן (מצב אחרון: {0}). מחזיר את התוכנה הישנה.",
+    "en": "The module did not connect in time (last state: {0}). Bringing the old program back."
+  },
+  "cut.failed": {
+    "he": "ההעברה נעצרה: {0}. מחזיר את התוכנה הישנה.",
+    "en": "The move stopped: {0}. Bringing the old program back."
+  },
+  "cut.undone": {
+    "he": "חזרה: WhatsApp במצב צפייה בתוכנה החדשה, והתוכנה הישנה פועלת שוב עם הקישור שלה.",
+    "en": "Undone: WhatsApp is in watch mode in the new program, and the old program runs again with its own link."
+  },
+  "req.erpMissing": {
+    "he": "חשבשבת לא נמצאה במחשב הזה. את התפקיד הזה מסמנים במחשב שבו מותקנת חשבשבת (השרת שלה), לא כאן.",
+    "en": "Hashavshevet was not found on this computer. Tick this role on the computer where Hashavshevet is installed (its server), not here."
+  },
+  "req.erpSql": {
+    "he": "שרת ה־SQL של חשבשבת לא פועל במחשב הזה. הפעילו אותו (Win+R, ‏services.msc, השירות \"SQL Server\" של חשבשבת ← Start) ופתחו את ההגדרה מחדש.",
+    "en": "Hashavshevet's SQL Server is not running on this computer. Start it (Win+R, services.msc, Hashavshevet's \"SQL Server\" service → Start) and open the setup again."
+  },
+  "wiz.erp.title": {
+    "he": "חשבשבת: חשבון Windows",
+    "en": "Hashavshevet: the Windows account"
+  },
+  "wiz.erp.body": {
+    "he": "מחבר חשבשבת רץ כשירות נפרד, בחשבון Windows משלו, לא בחשבון של השירות הראשי. בחרו את החשבון.",
+    "en": "The Hashavshevet connector runs as a service of its own, under its own Windows account, not the main service's. Choose the account."
+  },
+  "wiz.erp.existing": {
+    "he": "חשבון קיים (מומלץ)",
+    "en": "An existing account (recommended)"
+  },
+  "wiz.erp.existingLine": {
+    "he": "החשבון שמריץ היום את המשימות של חשבשבת במחשב הזה: ההרשאות ל-SQL ולתיקיות כבר נכונות.",
+    "en": "The account that runs the Hashavshevet tasks on this computer today: its SQL and folder rights are already right."
+  },
+  "wiz.erp.user": {
+    "he": "שם החשבון (חשבון של המחשב הזה: ‎.\\name; של הדומיין: DOMAIN\\name):",
+    "en": "The account name (this computer's: .\\name; a domain's: DOMAIN\\name):"
+  },
+  "wiz.erp.password": {
+    "he": "הסיסמה של החשבון (נמסרת ל-Windows בלבד, לא נשמרת בקובץ, ביומן או באתר):",
+    "en": "The account's password (handed to Windows only, never kept in a file, a log or the site):"
+  },
+  "wiz.erp.new": {
+    "he": "חשבון חדש {0}",
+    "en": "A new account {0}"
+  },
+  "wiz.erp.newLine": {
+    "he": "חשבון מקומי חדש, לא מנהל, עם סיסמה שאף אחד לא רואה. צריך לתת לו אחר כך גישה ל-SQL ולתיקיות של חשבשבת.",
+    "en": "A new local account, not an administrator, with a password nobody sees. It needs access to Hashavshevet's SQL and folders afterwards."
+  },
+  "wiz.erp.iface": {
+    "he": "תיקיית הממשק (רק בודקים שהיא קיימת):",
+    "en": "The interface folder (only checked that it exists):"
+  },
+  "wiz.erp.readOnly": {
+    "he": "בגרסה הזו רק קוראים: שמות, גדלים ותאריכים של קבצים, הרישום של Windows ומצב שירות ה-SQL. לא נכתב דבר לחשבשבת ולא מתחברים ל-SQL.",
+    "en": "This version only reads: names, sizes and dates of files, the Windows registry and the SQL service's state. Nothing is written to Hashavshevet and SQL is not connected to."
+  },
+  "erp.accountMode": {
+    "he": "צריך לבחור חשבון קיים או חשבון חדש.",
+    "en": "Choose an existing account or a new one."
+  },
+  "erp.userMissing": {
+    "he": "חסר שם החשבון. כתבו את החשבון שמריץ היום את המשימות של חשבשבת, למשל ‎.\\name.",
+    "en": "The account name is missing. Write the account that runs Hashavshevet's tasks today, for example .\\name."
+  },
+  "erp.userFormat": {
+    "he": "שם החשבון לא תקין: .\\name, DOMAIN\\name או name@domain.",
+    "en": "The account name is not valid: .\\name, DOMAIN\\name or name@domain."
+  },
+  "erp.userBuiltIn": {
+    "he": "זה חשבון שירות של Windows (SYSTEM, Local Service, Network Service), והוא לא יכול להריץ את חשבשבת. כתבו את החשבון שמריץ היום את משימות חשבשבת, למשל ‎.\\Administrator, או חשבון של אדם.",
+    "en": "This is a Windows service account (SYSTEM, Local Service, Network Service) and can't run Hashavshevet. Type the account that runs the Hashavshevet tasks today, for example .\\Administrator, or a person's account."
+  },
+  "erp.passwordMissing": {
+    "he": "חסרה הסיסמה של החשבון. הקלידו את הסיסמה שאיתה נכנסים לחשבון הזה ב־Windows.",
+    "en": "The account's password is missing. Type the password used to sign in to this account in Windows."
+  },
+  "erp.interfaceDir": {
+    "he": "תיקיית הממשק צריכה להיות נתיב מלא, למשל C:\\hash\\rep\\goldflow.",
+    "en": "The interface folder must be a full path, for example C:\\hash\\rep\\goldflow."
+  },
+  "erp.logonFailed": {
+    "he": "שירות חשבשבת לא הצליח להיכנס עם החשבון (שם או סיסמה שגויים, או חשבון בלי הרשאה). לחצו \"הקודם\" עד העמוד \"חשבשבת: חשבון Windows\", תקנו ולחצו \"הבא\" עד הסוף.",
+    "en": "The Hashavshevet service could not sign in with the account (wrong name or password, or no right). Press \"Back\" to the \"Hashavshevet: the Windows account\" page, fix it and press \"Next\" to the end."
+  },
+  "erp.notStarted": {
+    "he": "שירות חשבשבת לא עלה. הפרטים ביומן האירועים של Windows (Win+R, ‏eventvwr.msc ← Windows Logs ← System). לחצו \"נסה שוב\" בעוד דקה; אם הוא עדיין אדום, שלחו לתמיכה צילום של השגיאה.",
+    "en": "The Hashavshevet service did not start. Details are in Windows' Event Log (Win+R, eventvwr.msc → Windows Logs → System). Press \"Try again\" in a minute; if it is still red, send support a screenshot of the error."
+  },
+  "erp.apply.newAccount": {
+    "he": "יוצר את החשבון המקומי {0}…",
+    "en": "Creating the local account {0}…"
+  },
+  "erp.apply.account": {
+    "he": "חשבון שירות חשבשבת: {0}",
+    "en": "The Hashavshevet service's account: {0}"
+  },
+  "erp.apply.admin": {
+    "he": "שימו לב: החשבון הוא מנהל במחשב הזה. הוא עובד, אבל עדיף חשבון בלי הרשאות מנהל.",
+    "en": "Note: the account is an administrator on this computer. It works, but an account without administrator rights is better."
+  },
+  "erp.apply.folder": {
+    "he": "תיקיית חשבשבת של התוכנה: {0}",
+    "en": "The program's Hashavshevet folder: {0}"
+  },
+  "erp.apply.service": {
+    "he": "מתקין את שירות חשבשבת (GoldFlowErp)…",
+    "en": "Installing the Hashavshevet service (GoldFlowErp)…"
+  },
+  "erp.apply.started": {
+    "he": "שירות חשבשבת פועל: גילוי לקריאה בלבד.",
+    "en": "The Hashavshevet service runs: read-only discovery."
+  },
+  "erp.apply.disabled": {
+    "he": "מחבר חשבשבת לא מסומן: השירות שלו נעצר והושבת (לא נמחק).",
+    "en": "The Hashavshevet connector is not ticked: its service was stopped and disabled (not deleted)."
+  },
+  "erp.apply.repaired": {
+    "he": "שירות חשבשבת הופנה לגרסה הזו של התוכנה.",
+    "en": "The Hashavshevet service now points at this version of the program."
+  },
+  "erp.apply.repairFailed": {
+    "he": "לא הצלחתי להפנות את שירות חשבשבת לגרסה הזו: {0}",
+    "en": "Could not point the Hashavshevet service at this version: {0}"
+  },
+  "st.erp.missing": {
+    "he": "שירות חשבשבת (GoldFlowErp) לא מותקן, למרות שמחבר חשבשבת מסומן.",
+    "en": "The Hashavshevet service (GoldFlowErp) is not installed, although the Hashavshevet connector is ticked."
+  },
+  "st.erp.notRunning": {
+    "he": "שירות חשבשבת לא פועל ({0}).",
+    "en": "The Hashavshevet service is not running ({0})."
+  },
+  "st.erp.noPipe": {
+    "he": "שירות חשבשבת לא עונה.",
+    "en": "The Hashavshevet service does not answer."
+  },
+  "st.erp.module": {
+    "he": "מודול חשבשבת: {0}.",
+    "en": "The Hashavshevet module: {0}."
+  },
+  "st.erp.ok": {
+    "he": "שירות חשבשבת פועל, גילוי לקריאה בלבד: {0}.",
+    "en": "The Hashavshevet service runs, read-only discovery: {0}."
+  },
+  "st.erp.pending": {
+    "he": "הגילוי עוד רץ",
+    "en": "discovery still running"
+  },
+  "st.erp.installed": {
+    "he": "חשבשבת נמצאה",
+    "en": "Hashavshevet found"
+  },
+  "st.erp.notInstalled": {
+    "he": "חשבשבת לא נמצאה",
+    "en": "Hashavshevet not found"
+  },
+  "st.erp.oldPath": {
+    "he": "שירות חשבשבת מצביע על גרסה אחרת של התוכנה.",
+    "en": "The Hashavshevet service points at another version of the program."
+  },
+  "st.erp.admin": {
+    "he": "החשבון של שירות חשבשבת ({0}) הוא מנהל במחשב הזה.",
+    "en": "The Hashavshevet service's account ({0}) is an administrator on this computer."
+  },
+  "fix.erpAccount": {
+    "he": "בחלון המצב לחצו \"שינוי תפקידים\", ואז \"הבא\" עד העמוד \"חשבשבת: חשבון Windows\". תקנו את שם החשבון או הסיסמה והמשיכו עד הסוף (אין צורך בקוד חדש).",
+    "en": "In the status window press \"Change roles\", then \"Next\" to the \"Hashavshevet: the Windows account\" page. Fix the account name or password and go on to the end (no new code is needed)."
+  },
+  "fix.erpRestart": {
+    "he": "הפעילו מחדש את השירות \"GOLD FLOW Hashavshevet\" (services.msc); אם זה חוזר, שלחו את היומן.",
+    "en": "Restart the service \"GOLD FLOW Hashavshevet\" (services.msc); if it happens again, send the log."
+  },
+  "fix.openApp": {
+    "he": "פתחו את GOLD FLOW Server מתפריט התחל פעם אחת (כמנהל): זה מתקן את זה לבד.",
+    "en": "Open GOLD FLOW Server from the Start menu once (as an administrator): it fixes this by itself."
+  },
+  "fix.erpAdmin": {
+    "he": "עדיף חשבון בלי הרשאות מנהל, עם קריאה ב-SQL ובתיקיות של חשבשבת בלבד.",
+    "en": "An account without administrator rights is better, with read access to Hashavshevet's SQL and folders only."
+  },
+  "offline.needsMain": {
+    "he": "מצב לא מקוון דורש את התפקיד \"שרת ראשי\". סמנו \"שרת ראשי\", או בטלו את הסימון של \"מצב לא מקוון\".",
+    "en": "The offline page needs the \"Main server\" role. Tick \"Main server\", or untick the offline page."
+  },
+  "offline.code": {
+    "he": "חסר קוד כניסה לדף הלא מקוון, או שהוא לא תקין. הקלידו 6 עד 12 ספרות בשדה שמתחת ל\"מצב לא מקוון\".",
+    "en": "The offline page's sign-in code is missing or not valid. Type 6 to 12 digits in the box under the offline page tick."
+  },
+  "offline.port": {
+    "he": "הפתחה של הדף הלא מקוון: מספר בין 1024 ל-65535",
+    "en": "The offline page's port: a number from 1024 to 65535"
+  },
+  "offline.codeSealed": {
+    "he": "קוד הדף הלא מקוון נשמר (רק הגיבוב שלו, נעול במחשב הזה)",
+    "en": "The offline page's code is saved (only its hash, sealed on this computer)"
+  },
+  "kiosk.ruleOn": {
+    "he": "חומת האש: דף שעון הכניסה פתוח ברשת המקומית בלבד, בפתחה {0}",
+    "en": "Firewall: the entrance clock page is open to the local network only, on port {0}"
+  },
+  "kiosk.ruleOff": {
+    "he": "חומת האש: הכלל של דף שעון הכניסה הוסר",
+    "en": "Firewall: the entrance clock page's rule was removed"
+  },
+  "kiosk.ruleFailed": {
+    "he": "חומת האש לא קיבלה את הכלל של דף שעון הכניסה ({0}). הדף לא יהיה זמין ברשת",
+    "en": "The firewall refused the entrance clock page's rule ({0}). The page will not be reachable on the network"
+  },
+  "offline.ruleOn": {
+    "he": "חומת האש: הדף הלא מקוון פתוח ברשת המקומית בלבד, בפתחה {0}",
+    "en": "Firewall: the offline page is open to the local network only, on port {0}"
+  },
+  "offline.ruleOff": {
+    "he": "חומת האש: הכלל של הדף הלא מקוון הוסר",
+    "en": "Firewall: the offline page's rule is removed"
+  },
+  "offline.ruleFailed": {
+    "he": "חומת האש לא קיבלה את הכלל של הדף הלא מקוון ({0}). הדף לא יהיה זמין ברשת",
+    "en": "The firewall refused the offline page's rule ({0}). The page will not be reachable on the network"
+  },
+  "wiz.roles.time": {
+    "he": "מקור זמן למחשבי המפעל",
+    "en": "Time source for the plant's computers"
+  },
+  "wiz.roles.timeLine": {
+    "he": "המחשב הזה ייקח את השעה מהאינטרנט ויגיש אותה למחשבי המפעל ברשת המקומית (NTP, פורט UDP 123, רק מהרשת המקומית). כך עמדת השעון בכניסה וכל מחשב אחר מכוונים לשעה אחת. ביטול הסימון מחזיר את הגדרות השעון של Windows למה שהיו.",
+    "en": "This computer takes the time from the internet and serves it to the plant's computers on the local network (NTP, UDP port 123, local network only), so the entrance clock and every other computer show one time. Unticking puts Windows' time settings back as they were."
+  },
+  "time.on": {
+    "he": "מקור זמן: שירות הזמן של Windows מגיש עכשיו את השעה למחשבי המפעל, ולוקח אותה מ-time.windows.com ו-pool.ntp.org",
+    "en": "Time source: the Windows Time service now serves the time to the plant's computers, and takes it from time.windows.com and pool.ntp.org"
+  },
+  "time.onDomain": {
+    "he": "מקור זמן: שירות הזמן של Windows מגיש עכשיו את השעה למחשבי המפעל (המחשב בדומיין: הוא ממשיך לקחת את השעה מהדומיין)",
+    "en": "Time source: the Windows Time service now serves the time to the plant's computers (this computer is in a domain: it keeps taking its time from the domain)"
+  },
+  "time.ruleOn": {
+    "he": "חומת אש: השעה פתוחה לרשת המקומית בלבד, UDP פורט {0}",
+    "en": "Firewall: the time is open to the local network only, UDP port {0}"
+  },
+  "time.off": {
+    "he": "מקור זמן: הגדרות השעון של Windows הוחזרו למה שהיו",
+    "en": "Time source: Windows' time settings are back as they were"
+  },
+  "time.ruleOff": {
+    "he": "חומת אש: הכלל של מקור הזמן הוסר",
+    "en": "Firewall: the time source's rule is removed"
+  },
+  "time.failed": {
+    "he": "מקור הזמן לא הוגדר ({0}). שאר ההגדרה נמשכת",
+    "en": "The time source was not set ({0}). The rest of the setup goes on"
+  },
+  "time.plantOnly": {
+    "he": "מקור זמן: רק במחשב של המפעל",
+    "en": "Time source: only on a plant computer"
+  },
+  "st.time.ok": {
+    "he": "מקור הזמן פועל: המחשב מגיש את השעה למחשבי המפעל",
+    "en": "The time source runs: this computer serves the time to the plant's computers"
+  },
+  "st.time.bad": {
+    "he": "מקור הזמן לא פועל: {0}",
+    "en": "The time source is not working: {0}"
+  },
+  "st.time.service": {
+    "he": "שירות הזמן של Windows לא רץ",
+    "en": "the Windows Time service is not running"
+  },
+  "st.time.ntp-server": {
+    "he": "שירות הזמן לא מגיש את השעה לרשת",
+    "en": "the Windows Time service does not serve the time to the network"
+  },
+  "st.time.firewall": {
+    "he": "כלל חומת האש של UDP 123 חסר",
+    "en": "the firewall rule for UDP 123 is missing"
+  },
+  "st.time.other": {
+    "he": "לא נבדק",
+    "en": "not checked"
+  },
+  "fix.timeSource": {
+    "he": "להריץ את ההגדרה שוב (\"שינוי תפקידים\") עם הסימון \"מקור זמן למחשבי המפעל\"",
+    "en": "Run the setup again (\"Change roles\") with \"Time source for the plant's computers\" ticked"
+  },
+  "st.clock.okExact": {
+    "he": "השעון של המחשב תואם לאתר (הפרש {0} שניות)",
+    "en": "This computer's clock matches the site (off by {0} seconds)"
+  },
+  "st.clock.offSource": {
+    "he": "השעון של המחשב רחוק מהאתר ב-{0} שניות, והוא מקור הזמן של המפעל: כל המחשבים שלוקחים ממנו את השעה טועים גם הם",
+    "en": "This computer's clock is {0} seconds off the site, and it is the plant's time source: every computer that takes its time from it is off too"
+  },
+  "fix.clockSource": {
+    "he": "לבדוק שהמחשב מגיע לאינטרנט (UDP 123 יוצא אל time.windows.com / pool.ntp.org), ואז להריץ את הבדיקה שוב בעוד כמה דקות",
+    "en": "Check that this computer reaches the internet (outbound UDP 123 to time.windows.com / pool.ntp.org), then run the check again in a few minutes"
+  },
+  "wiz.adk.title": {
+    "he": "ייצוא נוכחות לעדכנית",
+    "en": "Attendance export to Adkanit"
+  },
+  "wiz.adk.body": {
+    "he": "התוכנה מביאה מהאתר את קובץ הנוכחות (adclock.dat) שמנהל יצא במסך השעות, ושמה אותו בתיקייה שעדכנית קוראת ממנה. בוחרים כאן את התיקיות ואת שלב העבודה. התיקייה יכולה להיות במחשב הזה או בשיתוף ברשת (\\\\מחשב\\שיתוף\\תיקייה).",
+    "en": "The program brings from the site the attendance file (adclock.dat) a manager exported on the hours screen, and puts it in the folder Adkanit reads from. Choose the folders and the stage here. A folder can be on this computer or a network share (\\\\computer\\share\\folder)."
+  },
+  "adkanit.mode.watch": {
+    "he": "מעקב בלבד",
+    "en": "Watch only"
+  },
+  "adkanit.mode.parity": {
+    "he": "השוואה להעתקה הידנית",
+    "en": "Compare with the hand copy"
+  },
+  "adkanit.mode.live": {
+    "he": "פעיל: שם את הקובץ לעדכנית",
+    "en": "Live: puts the file for Adkanit"
+  },
+  "wiz.adk.watchLine": {
+    "he": "שומר כל קובץ במחשב הזה ובודק אותו. שום דבר לא נכתב בתיקיות של עדכנית",
+    "en": "Keeps each file on this computer and checks it. Nothing is written in Adkanit's folders"
+  },
+  "wiz.adk.parityLine": {
+    "he": "כמו מעקב, ובנוסף משווה לקבצים שמישהו העתיק ידנית לתיקיית ההשוואה. ההעתקה הידנית נשארת האמיתית",
+    "en": "Like watch, and also compares with the files someone copied by hand into the compare folder. The hand copy stays the real one"
+  },
+  "wiz.adk.liveLine": {
+    "he": "שם את adclock.dat בתיקייה של עדכנית, אחד בכל פעם, רק כשעדכנית כבר לקחה את הקודם, ורק קבצים שיוצאו מעכשיו",
+    "en": "Puts adclock.dat in Adkanit's folder, one at a time, only after Adkanit took the last one, and only files exported from now on"
+  },
+  "wiz.adk.drop": {
+    "he": "התיקייה שעדכנית קוראת ממנה את adclock.dat (נדרשת במצב פעיל):",
+    "en": "The folder Adkanit reads adclock.dat from (needed when live):"
+  },
+  "wiz.adk.compare": {
+    "he": "התיקייה שאליה מעתיקים היום ידנית (נדרשת בהשוואה):",
+    "en": "The folder people copy into by hand today (needed to compare):"
+  },
+  "wiz.adk.share": {
+    "he": "תיקייה במחשב אחר: השירות של התוכנה לא מזוהה ברשת, לכן צריך חשבון Windows של המחשב ההוא עם הרשאת כתיבה לשיתוף. הסיסמה נשמרת מוצפנת במחשב הזה בלבד.",
+    "en": "A folder on another computer: the program's service has no identity on the network, so it needs a Windows account of that computer with the right to write to the share. The password is kept encrypted on this computer only."
+  },
+  "wiz.adk.user": {
+    "he": "חשבון לשיתוף (מחשב\\משתמש):",
+    "en": "Account for the share (COMPUTER\\user):"
+  },
+  "wiz.adk.password": {
+    "he": "סיסמה:",
+    "en": "Password:"
+  },
+  "wiz.adk.passwordKeep": {
+    "he": "סיסמה (ריק = להשאיר את השמורה):",
+    "en": "Password (empty = keep the saved one):"
+  },
+  "wiz.adk.grant": {
+    "he": "לתת לשירות של התוכנה הרשאת כתיבה לתיקייה של עדכנית (רק תיקייה במחשב הזה)",
+    "en": "Give the program's service the right to write to Adkanit's folder (a folder on this computer only)"
+  },
+  "wiz.adk.check": {
+    "he": "בדיקה",
+    "en": "Check"
+  },
+  "wiz.adk.checking": {
+    "he": "בודק…",
+    "en": "Checking…"
+  },
+  "wiz.adk.dropOk": {
+    "he": "התיקייה של עדכנית ({0}): אפשר לכתוב בה",
+    "en": "Adkanit's folder ({0}): writable"
+  },
+  "wiz.adk.willGrant": {
+    "he": "התיקייה של עדכנית ({0}): לשירות עוד אין הרשאת כתיבה. היא תינתן בסיום ההגדרה",
+    "en": "Adkanit's folder ({0}): the service cannot write there yet. The right is given when the setup finishes"
+  },
+  "wiz.adk.noRight": {
+    "he": "התיקייה של עדכנית ({0}): לשירות אין הרשאת כתיבה. לסמן את \"לתת לשירות הרשאת כתיבה\"",
+    "en": "Adkanit's folder ({0}): the service cannot write there. Tick \"Give the program's service the right to write\""
+  },
+  "wiz.adk.compareOk": {
+    "he": "תיקיית ההשוואה ({0}): נמצאה",
+    "en": "The compare folder ({0}): found"
+  },
+  "wiz.adk.shareBad": {
+    "he": "החיבור לשיתוף {0} נכשל: {1}",
+    "en": "Connecting to the share {0} failed: {1}"
+  },
+  "adkanit.mode": {
+    "he": "עדכנית: שלב עבודה לא מוכר",
+    "en": "Adkanit: unknown stage"
+  },
+  "adkanit.path": {
+    "he": "עדכנית: תיקייה לא תקינה. כונן ונתיב (D:\\Adkanit) או שיתוף (\\\\מחשב\\שיתוף\\תיקייה)",
+    "en": "Adkanit: not a valid folder. A drive and path (D:\\Adkanit) or a share (\\\\computer\\share\\folder)"
+  },
+  "adkanit.needDrop": {
+    "he": "עדכנית: במצב פעיל צריך את התיקייה שעדכנית קוראת ממנה",
+    "en": "Adkanit: live needs the folder Adkanit reads from"
+  },
+  "adkanit.needCompare": {
+    "he": "עדכנית: בהשוואה צריך את התיקייה שמעתיקים אליה ידנית",
+    "en": "Adkanit: compare needs the folder people copy into by hand"
+  },
+  "adkanit.twoComputers": {
+    "he": "עדכנית: שתי התיקיות צריכות להיות באותו מחשב",
+    "en": "Adkanit: both folders must be on the same computer"
+  },
+  "adkanit.shareUser": {
+    "he": "עדכנית: לתיקייה במחשב אחר צריך חשבון Windows וסיסמה של המחשב ההוא",
+    "en": "Adkanit: a folder on another computer needs a Windows account and password of that computer"
+  },
+  "adkanit.shareSealed": {
+    "he": "עדכנית: החשבון לשיתוף {0} נשמר מוצפן במחשב הזה",
+    "en": "Adkanit: the account for the share {0} is saved encrypted on this computer"
+  },
+  "adkanit.shareRemoved": {
+    "he": "עדכנית: החשבון השמור לשיתוף נמחק (אין יותר תיקייה ברשת)",
+    "en": "Adkanit: the saved share account is deleted (no network folder any more)"
+  },
+  "adkanit.shareFailed": {
+    "he": "עדכנית: החשבון לשיתוף לא נשמר ({0})",
+    "en": "Adkanit: the share account was not saved ({0})"
+  },
+  "adkanit.granted": {
+    "he": "עדכנית: לשירות ניתנה הרשאת כתיבה ל-{0}",
+    "en": "Adkanit: the service may now write to {0}"
+  },
+  "adkanit.revoked": {
+    "he": "עדכנית: הרשאת הכתיבה שההגדרה נתנה ל-{0} הוסרה",
+    "en": "Adkanit: the write right the setup gave on {0} is removed"
+  },
+  "adkanit.grantMissing": {
+    "he": "עדכנית: התיקייה {0} לא קיימת, לכן לא ניתנה הרשאה",
+    "en": "Adkanit: the folder {0} does not exist, so no right was given"
+  },
+  "adkanit.grantFailed": {
+    "he": "עדכנית: לא הצלחתי לשנות את ההרשאה של {0} ({1})",
+    "en": "Adkanit: could not change the right on {0} ({1})"
+  },
+  "st.adkanit.pending": {
+    "he": "עדכנית: המודול עוד לא דיווח על התיקיות. לבדוק שוב בעוד דקה",
+    "en": "Adkanit: the module has not reported its folders yet. Check again in a minute"
+  },
+  "st.adkanit.dropOk": {
+    "he": "עדכנית: השירות יכול לכתוב בתיקייה {0} (שלב: {1})",
+    "en": "Adkanit: the service can write to {0} (stage: {1})"
+  },
+  "st.adkanit.noDrop": {
+    "he": "עדכנית: לא נבחרה התיקייה שעדכנית קוראת ממנה",
+    "en": "Adkanit: the folder Adkanit reads from is not chosen"
+  },
+  "st.adkanit.dropMissing": {
+    "he": "עדכנית: התיקייה {0} לא נמצאה",
+    "en": "Adkanit: the folder {0} was not found"
+  },
+  "st.adkanit.dropNoWrite": {
+    "he": "עדכנית: השירות לא יכול לכתוב בתיקייה {0} ({1})",
+    "en": "Adkanit: the service cannot write to {0} ({1})"
+  },
+  "st.adkanit.compareBad": {
+    "he": "עדכנית: תיקיית ההשוואה {0} לא נמצאה או לא נקראת",
+    "en": "Adkanit: the compare folder {0} is not there or cannot be read"
+  },
+  "fix.adkanitPage": {
+    "he": "\"שינוי תפקידים\" ← דף עדכנית: לבחור את התיקייה",
+    "en": "\"Change roles\" → the Adkanit page: choose the folder"
+  },
+  "fix.adkanitWrite": {
+    "he": "\"שינוי תפקידים\" ← דף עדכנית: לסמן \"לתת לשירות הרשאת כתיבה\"",
+    "en": "\"Change roles\" → the Adkanit page: tick \"Give the program's service the right to write\""
+  },
+  "fix.adkanitShare": {
+    "he": "\"שינוי תפקידים\" ← דף עדכנית: לבדוק את החשבון והסיסמה של השיתוף, ושלחשבון יש הרשאת כתיבה לשיתוף במחשב ההוא",
+    "en": "\"Change roles\" → the Adkanit page: check the share's account and password, and that the account may write to the share on that computer"
+  },
+  "st.atRest.on": {
+    "he": "העותקים המקומיים מוצפנים: BitLocker פועל בכונן {0}",
+    "en": "The local copies are encrypted: BitLocker is on for drive {0}"
+  },
+  "st.atRest.encrypting": {
+    "he": "BitLocker מצפין עכשיו את כונן {0}",
+    "en": "BitLocker is encrypting drive {0} now"
+  },
+  "st.atRest.off": {
+    "he": "העותקים המקומיים (גיבוי, קבצים, ייצוא) לא מוצפנים: BitLocker כבוי בכונן {0}. הם מוגנים רק בהרשאות התיקייה",
+    "en": "The local copies (backup, files, exports) are not encrypted: BitLocker is off for drive {0}. Only the folder rights protect them"
+  },
+  "st.atRest.unknown": {
+    "he": "לא ניתן לבדוק אם {0} מוצפן (נדרשות הרשאות מנהל)",
+    "en": "Could not check whether {0} is encrypted (needs an administrator)"
+  },
+  "fix.bitlocker": {
+    "he": "להפעיל BitLocker לכונן {0} (לוח הבקרה ← הצפנת כונן BitLocker; ב־Windows Server קודם מוסיפים את התכונה BitLocker ב־Server Manager ← Add Roles and Features ומפעילים מחדש), ולשמור את מפתח השחזור במקום בטוח מחוץ למחשב",
+    "en": "Turn on BitLocker for drive {0} (Control Panel → BitLocker Drive Encryption; on Windows Server first add the BitLocker feature in Server Manager → Add Roles and Features and restart), and keep the recovery key somewhere safe off this computer"
+  },
+  "fix.bitlockerCheck": {
+    "he": "להריץ את הבדיקה העצמית מחלון המצב (כמנהל)",
+    "en": "Run the self-test from the status window (as an administrator)"
+  },
+  "wiz.roles.filesLive": {
+    "he": "עותק חי של קבצי האתר והנתונים",
+    "en": "A live copy of the site's files and data"
+  },
+  "wiz.roles.filesLiveLine": {
+    "he": "מוריד למחשב הזה כל קובץ חדש מהאתר (תמונות, PDF) כל רבע שעה בשעות העבודה, ושומר כל לילה ייצוא של טבלאות העבודה, 7 ימים. עד {0}GB, ועוצר אם נשארים פחות מ-10GB פנויים. בלי הסימון: רק סופר כמה חסר.",
+    "en": "Downloads every new file of the site (pictures, PDF) to this computer every 15 minutes in work hours, and keeps a nightly export of the working tables, 7 days. Up to {0} GB; it stops when less than 10 GB would be left free. Unticked: it only counts what is missing."
+  },
+  "wiz.roles.offlineCopy": {
+    "he": "עותק לא מקוון במחשב הזה",
+    "en": "An offline copy on this computer"
+  },
+  "wiz.roles.offlineCopyLine": {
+    "he": "כל 5 דקות בשעות העבודה נשמרים כאן הפקעות על הרצפה, התור של כל עמדה ותעודות היום, 7 ימים. בלי דף ברשת ובלי פורט פתוח (את הדף פותח הסימון \"מצב לא מקוון\").",
+    "en": "Every 5 minutes in work hours this computer keeps the jobs on the floor, each station's queue and today's notes, 7 days. No page on the network and no open port (the \"offline mode\" tick opens the page)."
+  },
+  "wiz.roles.backupLive": {
+    "he": "המחשב הזה שומר את עותק הגיבוי של המפעל",
+    "en": "This computer keeps the plant's backup copy"
+  },
+  "wiz.roles.backupLiveLine": {
+    "he": "כל לילה מוריד את הגיבוי מהענן, בודק אותו (כל קובץ, manifest, sha256) ושומר {0} ימים בתיקיית הנתונים. מסומן: האתר רואה את העותק הזה כעותק של המפעל, ועותק ישן מ-{1} שעות נצבע אדום. לא מסומן: מעתיק ומשווה לצד הסקריפט הישן.",
+    "en": "Every night it downloads the backup from the cloud, checks it (every file, the manifest, sha256) and keeps {0} days in the data folder. Ticked: the site takes this copy as the plant's copy, and a copy older than {1} hours turns red. Not ticked: it copies and compares beside the old script."
+  },
+  "wiz.roles.backupToken": {
+    "he": "לא חובה: טוקן GitHub לקריאה בלבד (Actions: Read) להורדת הגיבוי ישירות מ־GitHub. השאירו ריק, והגיבוי יורד דרך האתר. יוצרים טוקן כאן: {0}. נשמר מוצפן למחשב הזה ולא מוצג שוב.",
+    "en": "Optional: a read-only GitHub token (Actions: Read) to download the backup straight from GitHub. Leave it empty and the backup comes through the site. Make one here: {0}. It is sealed for this computer and never shown again."
+  },
+  "wiz.roles.backupTokenKept": {
+    "he": "טוקן GitHub כבר שמור (מוצפן). להחלפה הדביקו טוקן חדש; ריק = להשאיר את השמור. טוקן חדש: {0}",
+    "en": "A GitHub token is already sealed. Paste a new one to replace it; empty = keep the sealed one. A new token: {0}"
+  },
+  "backup.needsMain": {
+    "he": "עותק הגיבוי של המפעל דורש את התפקיד \"שרת ראשי\". סמנו \"שרת ראשי\", או בטלו את הסימון של עותק הגיבוי.",
+    "en": "The plant's backup copy needs the \"Main server\" role. Tick \"Main server\", or untick the backup copy."
+  },
+  "backup.tokenFormat": {
+    "he": "זה לא נראה כמו טוקן של GitHub (אותיות, ספרות וקו תחתון, 20 תווים לפחות). העתיקו שוב את כל הטוקן מ־GitHub, בלי רווחים.",
+    "en": "That does not look like a GitHub token (letters, digits and underscore, 20 or more). Copy the whole token from GitHub again, with no spaces."
+  },
+  "backup.tokenSealed": {
+    "he": "טוקן הגיבוי נשמר מוצפן למחשב הזה",
+    "en": "The backup token is sealed for this computer"
+  },
+  "backup.tokenRemoved": {
+    "he": "טוקן הגיבוי נמחק (אין כאן יותר שרת ראשי)",
+    "en": "The backup token was deleted (no main server role here any more)"
+  },
+  "backup.tokenFailed": {
+    "he": "שמירת טוקן הגיבוי נכשלה: {0}",
+    "en": "Sealing the backup token failed: {0}"
+  },
+  "backup.live": {
+    "he": "עותק הגיבוי: המחשב הזה הוא העותק של המפעל, {0} ימים",
+    "en": "Backup copy: this computer is the plant's copy, {0} days"
+  },
+  "backup.watch": {
+    "he": "עותק הגיבוי: מעתיק ומשווה לצד הסקריפט הישן",
+    "en": "Backup copy: copies and compares beside the old script"
+  },
+  "st.backup.live": {
+    "he": "העותק של המפעל",
+    "en": "the plant's copy"
+  },
+  "st.backup.watch": {
+    "he": "לצד הסקריפט הישן",
+    "en": "beside the old script"
+  },
+  "st.backup.noToken": {
+    "he": "עותק הגיבוי ({0}): אין טוקן GitHub, לא מועתק כלום",
+    "en": "Backup copy ({0}): no GitHub token, nothing is copied"
+  },
+  "st.backup.refused": {
+    "he": "עותק הגיבוי ({0}): GitHub לא קיבל את הטוקן",
+    "en": "Backup copy ({0}): GitHub did not take the token"
+  },
+  "st.backup.error": {
+    "he": "עותק הגיבוי ({0}): תקלה בהעתקה: {1}",
+    "en": "Backup copy ({0}): copying failed: {1}"
+  },
+  "st.backup.none": {
+    "he": "עותק הגיבוי ({0}): עוד אין עותק בדוק",
+    "en": "Backup copy ({0}): no verified copy yet"
+  },
+  "st.backup.old": {
+    "he": "עותק הגיבוי ({0}): העותק הבדוק האחרון ({1}) בן {2} שעות",
+    "en": "Backup copy ({0}): the newest verified copy ({1}) is {2} hours old"
+  },
+  "st.backup.ok": {
+    "he": "עותק הגיבוי ({0}): העותק הבדוק האחרון {1}, לפני {2} שעות",
+    "en": "Backup copy ({0}): newest verified copy {1}, {2} hours ago"
+  },
+  "fix.backupToken": {
+    "he": "צרו טוקן חדש עם Actions: Read על המאגר ({0}), הריצו את ההתקנה שוב והדביקו אותו בדף התפקידים",
+    "en": "Make a new token with Actions: Read on the repository ({0}), run the setup again and paste it on the roles page"
+  },
+  "fix.backupError": {
+    "he": "בדקו מקום פנוי בכונן הנתונים ואת החיבור ל-GitHub; הניסיון הבא בלילה, או הפעילו מחדש את השירות",
+    "en": "Check the free space on the data drive and the connection to GitHub; the next try is tonight, or restart the service"
+  },
+  "fix.backupOld": {
+    "he": "בדקו שהגיבוי הלילי בענן רץ (GitHub Actions, Backup) ושיש מקום פנוי; השירות מנסה כל לילה 00:45 עד 03:30",
+    "en": "Check that the nightly cloud backup ran (GitHub Actions, Backup) and that there is free space; the service tries every night 00:45 to 03:30"
+  },
+  "req.ciWindows": {
+    "he": "צריך Windows שמריץ WSL2: Windows 10 גרסה 2004 ומעלה, Windows 11 או Server 2022. ב-Windows Server 2019 זה לא אפשרי.",
+    "en": "Needs a Windows that runs WSL2: Windows 10 2004 or later, Windows 11 or Server 2022. Not possible on Windows Server 2019."
+  },
+  "req.ciRam": {
+    "he": "צריך לפחות 8GB זיכרון במחשב.",
+    "en": "Needs at least 8 GB of memory on this computer."
+  },
+  "req.ciDisk": {
+    "he": "צריך לפחות 40GB פנויים בכונן המערכת (C:).",
+    "en": "Needs at least 40 GB free on the system drive (C:)."
+  },
+  "wiz.roles.ciToken": {
+    "he": "קוד רישום של המריץ מ-GitHub (תקף שעה). פותחים את הדף {0}, מעתיקים את הקוד שאחרי --token בשורה של ./config.sh ומדביקים כאן. הוא עובר רק להתקנה ולא נשמר.",
+    "en": "The runner's registration token from GitHub (valid one hour). Open {0}, copy the code after --token in the ./config.sh line, and paste it here. It goes to the install only and is not kept."
+  },
+  "wiz.roles.ciTokenKept": {
+    "he": "המריץ כבר מותקן במחשב הזה. השאירו ריק כדי להשאיר אותו כמו שהוא, או הדביקו קוד רישום חדש מ-{0} כדי להתקין אותו מחדש.",
+    "en": "The runner is already set up on this computer. Leave this empty to keep it as it is, or paste a new registration token from {0} to set it up again."
+  },
+  "ci.token": {
+    "he": "מריץ הבדיקות: חסר קוד רישום מ־GitHub. פותחים את https://github.com/boshlatznik/GOLD_MES/settings/actions/runners/new?arch=x64&os=linux, מעתיקים את הקוד שאחרי --token ומדביקים בשדה שמתחת לתפקיד, או מבטלים את הסימון.",
+    "en": "CI runner: the registration code from GitHub is missing. Open https://github.com/boshlatznik/GOLD_MES/settings/actions/runners/new?arch=x64&os=linux, copy the code after --token and paste it under the role, or untick it."
+  },
+  "ci.tokenFormat": {
+    "he": "מריץ הבדיקות: קוד הרישום לא נראה כמו קוד של GitHub (אותיות וספרות בלבד). העתיקו רק את הקוד שאחרי --token, בלי רווחים.",
+    "en": "CI runner: the registration code does not look like GitHub's (letters and digits only). Copy only the code after --token, with no spaces."
+  },
+  "ci.installing": {
+    "he": "מתקין את מריץ הבדיקות (WSL2 והמריץ של GitHub). זה לוקח עד 40 דקות, והמפעל ממשיך לעבוד בינתיים.",
+    "en": "Setting up the CI runner (WSL2 and GitHub's runner). It takes up to 40 minutes; the plant keeps working meanwhile."
+  },
+  "ci.on": {
+    "he": "מריץ הבדיקות מותקן: המשימה \"{0}\" עולה עם המחשב, והיומנים ב-{1}\\logs",
+    "en": "The CI runner is set up: the task \"{0}\" starts with the computer; its logs are in {1}\\logs"
+  },
+  "ci.kept": {
+    "he": "מריץ הבדיקות נשאר כמו שהוא (המשימה \"{0}\", התיקייה {1})",
+    "en": "The CI runner is kept as it is (the task \"{0}\", the folder {1})"
+  },
+  "ci.restart": {
+    "he": "מריץ הבדיקות: WSL הותקן עכשיו. צריך להפעיל את המחשב מחדש ולהריץ את ההגדרה שוב עם קוד רישום חדש. (המשימה \"{0}\", התיקייה {1})",
+    "en": "CI runner: WSL was just installed. Restart Windows and run the setup again with a new registration token. (the task \"{0}\", the folder {1})"
+  },
+  "ci.failed": {
+    "he": "מריץ הבדיקות לא הותקן (המשימה \"{0}\"). הסיבה ב-{1}\\logs\\setup.log וב-provision.log. שום דבר אחר במחשב לא השתנה בגללו.",
+    "en": "The CI runner was not set up (the task \"{0}\"). The reason is in {1}\\logs\\setup.log and provision.log. Nothing else on this computer changed because of it."
+  },
+  "ci.error": {
+    "he": "מריץ הבדיקות לא הותקן: {0}",
+    "en": "The CI runner was not set up: {0}"
+  },
+  "ci.off": {
+    "he": "מריץ הבדיקות הוסר מהמחשב: המשימה \"{0}\", ה-WSL שלו, החשבון gf-ci והתיקייה {1}",
+    "en": "The CI runner was removed from this computer: the task \"{0}\", its WSL distro, the account gf-ci and the folder {1}"
+  },
+  "ci.offFailed": {
+    "he": "מריץ הבדיקות לא הוסר עד הסוף (המשימה \"{0}\", התיקייה {1}). אפשר להריץ את ההגדרה שוב.",
+    "en": "The CI runner was not fully removed (the task \"{0}\", the folder {1}). Run the setup again."
+  },
+  "st.ci.ok": {
+    "he": "מריץ הבדיקות פועל: {0} מריצים מחוברים ל-GitHub",
+    "en": "The CI runner runs: {0} runners connected to GitHub"
+  },
+  "st.ci.bad": {
+    "he": "מריץ הבדיקות לא פועל ({0}). הבדיקות רצות בינתיים ב-GitHub, והמפעל לא תלוי בזה",
+    "en": "The CI runner is not running ({0}). The checks run on GitHub meanwhile; the plant does not depend on it"
+  },
+  "fix.ciRunner": {
+    "he": "לבדוק את היומן {0}, ואם צריך להריץ את ההגדרה שוב עם קוד רישום חדש",
+    "en": "Read the log {0}; if needed, run the setup again with a new registration token"
+  },
+  "roles.offByProfileCi": {
+    "he": "כבוי בברירת המחדל: מסמנים אותו רק כשמחליטים להריץ כאן את הבדיקות, עם קוד רישום מ־GitHub. המפעל לא תלוי בו.",
+    "en": "Off by default: tick it only when the checks should run here, with a registration code from GitHub. The plant does not depend on it."
+  },
+  "wiz.pair.keptTitle": {
+    "he": "המחשב כבר מחובר לאתר",
+    "en": "This computer is already connected to the site"
+  },
+  "wiz.pair.kept": {
+    "he": "המחשב הזה כבר מחובר ל־{0} ({1}). לחצו \"הבא\" כדי להמשיך עם החיבור הקיים, בלי קוד חדש.",
+    "en": "This computer is already connected to {0} ({1}). Press \"Next\" to go on with that connection, no new code."
+  },
+  "wiz.pair.newCode": {
+    "he": "קוד חדש צריך רק כדי לחבר את המחשב מחדש (אחרי \"נתק שרת\" באתר, או למפעל אחר): פותחים את {0}, לוחצים \"הוספת שרת\", מקלידים כאן את הקוד ולוחצים \"בדוק את הקוד\".",
+    "en": "A new code is needed only to connect this computer again (after \"Disconnect server\" on the site, or to another plant): open {0}, press \"Add server\", type the code here and press \"Check the code\"."
+  },
+  "wiz.pair.failed": {
+    "he": "הבדיקה נכשלה ({0}). לחצו שוב על \"בדוק את הקוד\". אם זה חוזר, צלמו את המסך ושלחו לתמיכה.",
+    "en": "The check failed ({0}). Press \"Check the code\" again. If it happens again, send a screenshot to support."
+  },
+  "erp.userNotFound": {
+    "he": "החשבון {0} לא נמצא במחשב הזה. בדקו את השם: חשבון של המחשב הזה כותבים ‎.\\name, חשבון של הדומיין כותבים DOMAIN\\name. (לרשימת החשבונות: Win+R, ‏lusrmgr.msc ← Users.)",
+    "en": "The account {0} was not found on this computer. Check the name: this computer's account is .\\name, a domain account is DOMAIN\\name. (The list: Win+R, lusrmgr.msc → Users.)"
+  },
+  "erp.passwordWrong": {
+    "he": "Windows לא קיבל את הסיסמה של {0}. הקלידו שוב את הסיסמה שאיתה נכנסים לחשבון הזה (שימו לב לשפת המקלדת ול־Caps Lock) ולחצו \"הבא\".",
+    "en": "Windows did not accept the password of {0}. Type again the password used to sign in to that account (mind the keyboard language and Caps Lock) and press \"Next\"."
+  },
+  "erp.accountDisabled": {
+    "he": "החשבון {0} מושבת או שפג תוקפו ב־Windows. הפעילו אותו (Win+R, ‏lusrmgr.msc ← Users ← קליק כפול על החשבון ← בטלו \"Account is disabled\") או בחרו חשבון אחר.",
+    "en": "The account {0} is disabled or expired in Windows. Turn it on (Win+R, lusrmgr.msc → Users → double-click it → untick \"Account is disabled\") or choose another account."
+  },
+  "erp.accountLocked": {
+    "he": "החשבון {0} נעול אחרי יותר מדי סיסמאות שגויות. חכו כחצי שעה, או שחררו אותו (Win+R, ‏lusrmgr.msc ← Users ← קליק כפול על החשבון ← בטלו \"Account is locked out\"), ונסו שוב.",
+    "en": "The account {0} is locked after too many wrong passwords. Wait about half an hour, or unlock it (Win+R, lusrmgr.msc → Users → double-click it → untick \"Account is locked out\"), and try again."
+  },
+  "erp.passwordExpired": {
+    "he": "הסיסמה של {0} פגה או שצריך להחליף אותה. היכנסו פעם אחת ל־Windows עם החשבון הזה, החליפו סיסמה, והקלידו כאן את החדשה.",
+    "en": "The password of {0} expired or must be changed. Sign in to Windows once with that account, change the password, and type the new one here."
+  },
+  "wiz.apply.erpBack": {
+    "he": "שירות חשבשבת לא פועל. לרוב זו סיסמה שגויה או חשבון בלי הרשאה: לחצו \"הקודם\" עד העמוד \"חשבשבת: חשבון Windows\", תקנו את השם או הסיסמה ולחצו \"הבא\" עד הסוף. ההגדרה תרוץ שוב.",
+    "en": "The Hashavshevet service is not running. Usually a wrong password or an account with no right: press \"Back\" to the \"Hashavshevet: the Windows account\" page, fix the name or password and press \"Next\" to the end. The setup runs again."
+  },
+  "wiz.apply.testFailed": {
+    "he": "הבדיקה העצמית לא רצה עד הסוף ({0}). לחצו \"נסה שוב\".",
+    "en": "The self-test did not finish ({0}). Press \"Try again\"."
+  },
+  "apply.why.account": {
+    "he": "חשבון Windows שנבחר לחשבשבת לא קיים במחשב הזה.",
+    "en": "The Windows account chosen for Hashavshevet does not exist on this computer."
+  },
+  "apply.why.denied": {
+    "he": "Windows סירב לגשת לקובץ או לתיקייה ({0}).",
+    "en": "Windows refused access to a file or folder ({0})."
+  },
+  "apply.why.file": {
+    "he": "קובץ או תיקייה לא נגישים ({0}).",
+    "en": "A file or folder could not be reached ({0})."
+  },
+  "apply.failedNext": {
+    "he": "מה לעשות: לחצו \"הקודם\", בדקו את הבחירות ולחצו \"הבא\" שוב. אם זה חוזר, שלחו לתמיכה את היומן האחרון מהתיקייה {0}.",
+    "en": "What to do: press \"Back\", check the choices and press \"Next\" again. If it happens again, send support the newest log from {0}."
+  },
+  "status.uninstall.classic": {
+    "he": "ההתקנה במחשב הזה היא ההתקנה הקלאסית (בלי Microsoft Store), ולכן היא לא מופיעה ב\"אפליקציות\" של Windows. ההסרה:\n1. לחצו \"אישור\": שורת ההסרה תועתק.\n2. פתחו PowerShell כמנהל (קליק ימני על PowerShell ← \"הפעל כמנהל\").\n3. הדביקו (קליק ימני) ולחצו Enter.\nהשורה מריצה את {1}: היא מסירה את התוכנה ואת השירות. ההגדרות, היומנים והנתונים נשארים ב־{0} ובתיקיית הנתונים, והמחשב נשאר ברשימה באתר עד שלוחצים שם \"נתק שרת\".",
+    "en": "This computer has the classic install (no Microsoft Store), so it is not listed in Windows' Apps. To remove it:\n1. Press \"OK\": the removal line is copied.\n2. Open PowerShell as administrator (right-click PowerShell → \"Run as administrator\").\n3. Paste (right-click) and press Enter.\nThe line runs {1}: it removes the program and the service. The settings, logs and data stay in {0} and in the data folder, and the computer stays on the site's list until \"Disconnect server\" is pressed there."
+  }
+}

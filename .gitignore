@@ -1,0 +1,64 @@
+# ספריות מותקנות: משחזרים עם npm install
+node_modules
+
+# קבצי בנייה והרצה
+.output/
+.vinxi/
+.tanstack/
+dist/
+.vite/
+*.log
+
+# קבצים שהבדיקות והשרת יוצרים (תור הדפסה, קבצים זמניים)
+_test/.out/
+pglite-data/
+
+# סודות: מפתחות ו־.env לא עולים ל־GitHub לעולם
+.env
+.env.*
+*.key
+*.pem
+
+# מערכת ההפעלה והעורך
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# פלט הבנייה של Vercel (נבנה מחדש בכל העלאה)
+.vercel/
+
+.vercel
+.env*
+
+# כלי עזר של סוכני AI (Neon/Vercel), לא חלק מהקוד
+# חוץ מה־skill של GOLD FLOW: כללי המערכת — נשמר בגיט, בגיבוי ובכל ענף (31.10)
+.agents/
+.claude/skills/*
+!.claude/skills/gold-flow/
+skills-lock.json
+
+# מסמכי לקוח אמיתיים לבדיקות — לא נשמרים בגיט בלי אישור (שני אלה אושרו, 11.10.2026; הריפו פרטי)
+_test/fixtures/*
+!_test/fixtures/po-660080.pdf
+!_test/fixtures/PO_153545.pdf
+# פלט קריאת המערכת הישנה (נתוני לקוחות)
+scripts/legacy/old-schema/
+# סוכן הסנכרון: מפתח מוצפן, הגדרות, מצב ולוג — רק במחשב שבו הוא מותקן
+scripts/legacy/sync-agent.token
+scripts/legacy/sync-agent.config.json
+scripts/legacy/sync-agent.state.json
+scripts/legacy/sync-agent.log*
+scripts/legacy/agent/
+
+# אפליקציית הטאבלט (android/) — קבצי בנייה של Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.p12
+*.jks
+*.keystore
+
+# created by the build (vite.config.ts)
+public/version.json

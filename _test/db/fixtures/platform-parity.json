@@ -1,0 +1,392 @@
+{
+ "owner/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "owner/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "owner/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "owner/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "owner/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "owner/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /inks /quote /die-layout /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash /trial-plants /trial /supplier-sign /unknown-screen",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:quote,customers,items,ship,hash,scan,sign,price | plant>/manage:dies,inks,prepress,settings,learn,trial"
+ },
+ "sales/none": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "sales/meals": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "sales/purchasing": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "sales/legacy": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "sales/today": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "sales/all": {
+  "routes": "/ /tasks /lookup /learn /quote /customers /items /order-print /order /manage /hash",
+  "tabs": "price",
+  "nav": "today>/:order,tasks | jobs>/lookup:lookup | docs>/quote:quote,customers,items,hash,price | plant>/manage:settings,learn"
+ },
+ "print/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "print/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "print/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "print/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "print/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "print/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /traits /inks /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": "today>/floor:tasks | jobs>/lookup:lookup | floor>/centers:queues,live | plant>/inks:inks,learn"
+ },
+ "production/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "production/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "production/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,purchasing,receive,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "production/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "production/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,purchasing,receive,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "production/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /items /ship-scan /ship-sign /dispatch /manage",
+  "tabs": "wos tablets trucks",
+  "nav": "today>/floor:tasks,purchasing,receive,brief | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/items:items,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "admin/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "admin/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "admin/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "admin/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "admin/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "admin/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders people inbox partners trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:settings,learn"
+ },
+ "prepress/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "prepress/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "prepress/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "prepress/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "prepress/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "prepress/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /dies /release /open /route /traits /sheet /inks /die-layout /items /ship-scan /ship-sign /manage",
+  "tabs": "stages",
+  "nav": "today>/floor:tasks | jobs>/lookup:open,wizard,release,lookup | floor>/centers:queues | docs>/items:items | plant>/manage:dies,inks,prepress,settings,learn"
+ },
+ "adminProduction/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "adminProduction/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "adminProduction/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "adminProduction/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,brief,inbox | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "adminProduction/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "adminProduction/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /lookup /learn /live /brief /purchasing /purchasing/abc /purchasing.paper /purchasing/invoice/x /receive /receive/abc /receive.paper /chart /gantt /dies /release /open /route /traits /sheet /printed /customers /items /order-print /order /orders /meals /approvals /ops /ship /ship-scan /ship-sign /dispatch /manage /hash",
+  "tabs": "orders wos people inbox partners tablets trucks meals",
+  "nav": "today>/floor:order,orders,approvals,tasks,ops,incidents,purchasing,receive,brief,inbox,meals | jobs>/lookup:open,wizard,release,lookup,printed | floor>/centers:queues,live,gantt,chart | docs>/ship:customers,items,ship,hash,scan,sign | plant>/manage:dies,settings,learn"
+ },
+ "operator/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "operator/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "operator/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "operator/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "operator/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "operator/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "shipOperator/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /receive /receive/abc /receive.paper /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /receive /receive/abc /receive.paper /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "storekeeper/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /receive /receive/abc /receive.paper /ship-scan /ship-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/none": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/meals": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/purchasing": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/legacy": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/today": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "salesAgent/all": {
+  "routes": "/ /tasks /queue /station /centers /trace /floor /learn /ship-scan /ship-sign /hash",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/none": {
+  "routes": "/ /queue /station /centers /learn /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/meals": {
+  "routes": "/ /queue /station /centers /learn /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/purchasing": {
+  "routes": "/ /queue /station /centers /learn /receive /receive/abc /receive.paper /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/legacy": {
+  "routes": "/ /queue /station /centers /learn /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/today": {
+  "routes": "/ /queue /station /centers /learn /receive /receive/abc /receive.paper /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "partner/all": {
+  "routes": "/ /queue /station /centers /learn /receive /receive/abc /receive.paper /ship-scan /supplier-sign",
+  "tabs": "",
+  "nav": ""
+ },
+ "trial/none": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ },
+ "trial/meals": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ },
+ "trial/purchasing": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ },
+ "trial/legacy": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ },
+ "trial/today": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ },
+ "trial/all": {
+  "routes": "",
+  "tabs": "orders wos people stages printers price legacy inbox partners ai backup tablets trucks meals modules unknown-tab",
+  "nav": "today>/: | docs>/ship-scan:scan"
+ }
+}

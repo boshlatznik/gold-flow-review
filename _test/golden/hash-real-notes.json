@@ -1,0 +1,83 @@
+{
+ "_comment": "The 12 notes stuck on a record of 859 characters (CTO review 6018243084, production data read-only: orders.spec.unitPrice x the line quantity). Only the note number, quantity and exact price are real here; the customer, address, item and the other fields of each line are placeholders. To make the golden file fully real, replace `fill` with the note's real fields and regenerate the golden files (node --import ./_test/db/register.mjs _test/db/hash-hotfix.test.ts with GOLDEN_WRITE=1).",
+ "fill": {
+  "customerKey": "10434",
+  "customerName": "לקוח",
+  "address": "",
+  "city": "",
+  "phone": "",
+  "email": "",
+  "contact": "",
+  "customerOrder": "",
+  "date": "2026-11-12",
+  "details": "",
+  "itemCode": "IT-1",
+  "altKey": "",
+  "itemName": "פריט",
+  "jobNo": "",
+  "orderRef": 0,
+  "lineNo": 1
+ },
+ "notes": [
+  {
+   "note": "M00100",
+   "qty": 1800,
+   "price": 2.016003
+  },
+  {
+   "note": "M00101",
+   "qty": 3600,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00107",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00133",
+   "qty": 2040,
+   "price": 1.164001
+  },
+  {
+   "note": "M00135",
+   "qty": 3690,
+   "price": 1.066001
+  },
+  {
+   "note": "M00192",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00193",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00194",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00195",
+   "qty": 5250,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00196",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00197",
+   "qty": 9000,
+   "price": 0.10539063
+  },
+  {
+   "note": "M00222",
+   "qty": 27800,
+   "price": 0.34782609
+  }
+ ]
+}

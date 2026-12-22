@@ -1,0 +1,69 @@
+# ביקורת אוטומטית ל־PR (the owner 25.11 07:25, "להעביר את הניטור לתוך האתר"; מפרט ה־CTO): במקום שגרת ה־PR-watch של Grok.
+# • PR אל main (נפתח / נדחף / נפתח מחדש): הערה אחת על ה־PR, שמתעדכנת בכל דחיפה — סיכונים מהמודל, ומיגרציה / שינוי סוכן / כתיבה
+#   לחשבשבת (כן/לא) מהנתיבים. לא מאשר ולא ממזג לעולם: הכתיבה היחידה היא ההערה (scripts/pr-review.mjs).
+# • CI אדום על main: הערה על ה־PR שהביא את הקומיט, עם הקישור והעבודות שנכשלו.
+# • כבוי כברירת מחדל: משתנה המאגר PR_REVIEW=1 מדליק. PR של תיעוד בלבד — לא נבדק. תקרת טוקנים לכל PR (PR_REVIEW_TOKEN_CAP).
+# • סוד: AI_GATEWAY_API_KEY (Vercel AI Gateway, Claude Sonnet). PR מ־fork לא מקבל סודות ולא נבדק.
+name: pr-review
+
+on:
+  pull_request:
+    # לא synchronize (חיסכון בדקות, the owner 30.11): ההערה נכתבת כשה־PR נפתח / מוכן לביקורת / מקבל תווית; ריצה על כל דחיפה הייתה 300 ריצות בחודש
+    types: [opened, reopened, ready_for_review, labeled]
+    branches: [main]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  review:
+    name: review the PR
+    if: github.event_name == 'pull_request' && vars.PR_REVIEW == '1' && (github.event.action != 'labeled' || github.event.label.name == 'review') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          PR_REVIEW_TOKEN_CAP: ${{ vars.PR_REVIEW_TOKEN_CAP }}
+        run: node scripts/pr-review.mjs pr "${{ github.event.pull_request.number }}"
+
+  main-failure:
+    name: note a red main
+    if: github.event_name == 'workflow_run' && vars.PR_REVIEW == '1' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Note on the PR that brought the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: node scripts/pr-review.mjs main-failure "${{ github.event.workflow_run.head_sha }}"

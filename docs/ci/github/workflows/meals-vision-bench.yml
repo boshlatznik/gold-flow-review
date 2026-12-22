@@ -1,0 +1,93 @@
+# Lunch-menu photo bench (the owner 17.12.2026 tapped "כן, להריץ את המבחן"; plan /meals-reading/plan-2026-12-16.md, thread "Rebuild lunch menu
+# photo reading"). Each candidate model reads the last stored menu photos once; the readings, the photos and the token cost go to a 3-day
+# artifact and the table to the job summary. Correctness is scored afterwards against the menus that were served.
+# Who runs it: the CTO (or the thread "Triage open PRs awaiting approval"), by hand. Read only: the database in a read-only transaction
+# that always rolls back, the photos read from the private Blob store, nothing written anywhere. Never on a PR or a push.
+# Cost: a spend cap (MAX_USD, default 7) stops the run before the next model; the cheapest models run first.
+name: Lunch menu photo bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      photos:
+        description: "How many recent menu photos (1-30)"
+        required: true
+        default: "15"
+      max_usd:
+        description: "Spend cap in USD for the whole run (0.5-15)"
+        required: true
+        default: "7"
+      configs:
+        description: "Only these configs (comma list, e.g. sonnet-high,opus-medium); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meals-vision-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Only from main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Only from main (the secrets can read production)"; exit 1; fi
+
+      - name: Inputs
+        env:
+          PHOTOS: ${{ inputs.photos }}
+          MAX_USD: ${{ inputs.max_usd }}
+          CONFIGS: ${{ inputs.configs }}
+        run: |
+          [[ "$PHOTOS" =~ ^[0-9]{1,2}$ ]] || { echo "::error::photos must be a number 1-30"; exit 1; }
+          [[ "$MAX_USD" =~ ^[0-9]{1,2}(\.[0-9]{1,2})?$ ]] || { echo "::error::max_usd must be a number like 7 or 6.5"; exit 1; }
+          [[ -z "$CONFIGS" || "$CONFIGS" =~ ^[a-z0-9,-]+$ ]] || { echo "::error::configs: ids from scripts/meals-bench/core.mjs, comma separated"; exit 1; }
+
+      - name: Secrets are set
+        env:
+          DB: ${{ secrets.DATABASE_URL_READONLY }}
+          BLOB: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          GW: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          [ -n "$DB" ] || { echo "::error::Missing DATABASE_URL_READONLY: https://github.com/${{ github.repository }}/settings/secrets/actions"; exit 1; }
+          [ -n "$BLOB" ] || { echo "::error::Missing BLOB_READ_WRITE_TOKEN: https://github.com/${{ github.repository }}/settings/secrets/actions"; exit 1; }
+          [ -n "$GW" ] || { echo "::error::Missing AI_GATEWAY_API_KEY: https://github.com/${{ github.repository }}/settings/secrets/actions"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pg and @vercel/blob only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          blob=$(node -p "require('./package.json').dependencies['@vercel/blob']")
+          mkdir -p /tmp/bench && (cd /tmp/bench && npm init -y >/dev/null && npm install --silent --no-audit --no-fund "pg@$pgv" "@vercel/blob@$blob")
+          # an ES module finds packages next to the script (NODE_PATH does not work), so the script runs from beside node_modules
+          cp scripts/meals-bench/core.mjs scripts/meals-bench/meals-vision-bench.mjs /tmp/bench/
+
+      - name: Bench (read only)
+        env:
+          DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          PHOTOS: ${{ inputs.photos }}
+          MAX_USD: ${{ inputs.max_usd }}
+          CONFIGS: ${{ inputs.configs }}
+        run: node /tmp/bench/meals-vision-bench.mjs "$PWD/out"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meals-vision-bench
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

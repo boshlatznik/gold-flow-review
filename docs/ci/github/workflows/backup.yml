@@ -1,0 +1,204 @@
+# גיבוי לילי של GOLD FLOW — כל לילה מ־23:30 שעון ישראל (בעלים, 4.11.2026: "ניתן להתחיל לגבות בשעה 23:30";
+# משתמש, 18.10.2026: "גיבוי לכל האתר כולל ה־DATA BASE"; לשמור גם בענן וגם ב־GOLD-SERVER).
+# בגיבוי: מסד הנתונים (pg_dump, נבדק שנפתח), הקבצים מ־Vercel Blob, והקוד (git bundle — פעם בשבוע, ביום ראשון;
+# הקוד שמור ב־GitHub עצמו). נשמר 5 ימים כ־artifact של הריפו הפרטי (מכסת האחסון של GitHub: ~100MB ללילה × 30 יום
+# עברו אותה); GOLD-SERVER מוריד עותק בכל לילה ב־00:45 ושומר 14 יום (משתמש, 19.10.2026).
+# סודות (מגדירים ב־GitHub → Settings → Secrets → Actions, לא בקוד): DATABASE_URL_BACKUP (החיבור הישיר, unpooled),
+# BLOB_READ_WRITE_TOKEN. נכשל — GitHub שולח מייל לבעלים. תקלה בקבצים בלבד לא מבטלת את גיבוי המסד (בעלים 4.11, ריצה 41801893930).
+# סקירת העמידות 10.12 (#13) ו־13.12: ריצה שנכשלה פותחת issue אחד עם התוויות ops-alert + workflow-alert (ops-watch שולח ממנו התראה
+# לטלפון), והריצה הירוקה הבאה סוגרת אותו. מסד שהתכווץ מתחת ל־70% מהגיבוי הטוב הקודם נכשל (scripts/backup/size-check.mjs).
+# 10–13.12: GitHub הביא את התזמון באיחור של 12 שעות (08:48–11:21 UTC), השער דילג על כל מה שבין 09:00 ל־23:30, וארבעה לילות
+# עברו בלי גיבוי וכל הריצות ירוקות. מעכשיו אין חלון שעות: כל ריצה מגבה כשאין עדיין גיבוי ללילה, ויש עוד שני זמנים לגיבוי.
+name: Nightly backup
+
+on:
+  schedule:
+    # GitHub מתוזמן ב־UTC: 20:30 = 23:30 בשעון קיץ, 21:30 = 23:30 בשעון חורף. הצעד הראשון בודק את השעה בישראל
+    - cron: "30 20 * * *"
+    - cron: "30 21 * * *"
+    # עוד הזדמנויות כש־GitHub מאחר או מדלג: ריצה שמוצאת גיבוי ללילה הזה מסתיימת בלי כלום
+    - cron: "15 1 * * *"
+    - cron: "45 4 * * *"
+  workflow_dispatch:
+    inputs:
+      accept_smaller:
+        description: "לקבל גיבוי קטן מ־70% מהקודם (רק כשנתונים נמחקו בכוונה)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  # issue אחד לגיבוי שנכשל (scripts/workflow-alert.mjs)
+  issues: write
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+# Where jobs run (the owner 14.12.2026, stage 2): runs-on follows CI_RUNS_ON (GitHub-hosted while unset; GOLD SERVER's runner when the site
+# moves it there). This workflow uses secrets, so it may never get a pull_request / push trigger (scripts/ci-runner-routing.mjs).
+jobs:
+  backup:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 40
+    steps:
+      - name: Once a night, whenever GitHub runs it
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          # היום של הגיבוי: מ־23:30 כבר הלילה שמתחיל, כמו ריצה בחצות. כך גיבוי ידני מהבוקר לא מבטל את של הלילה
+          day=$(TZ=Asia/Jerusalem date -d '+30 minutes' +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          # בלי חלון שעות (13.12: ריצות שהגיעו ב־10:00–13:00 דולגו ולא היה גיבוי ארבעה לילות): ריצה מתוזמנת מגבה בכל שעה
+          # שבה עוד אין גיבוי ליום הזה. הריצה של 22:30 (שעון העונה האחרת) מוצאת את הגיבוי של אתמול בלילה, שנרשם על היום, ומדלגת
+          done=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=gold-flow-backup-$day" --jq '[.artifacts[] | select(.expired == false)] | length')
+          if [ "$MANUAL" != "true" ] && [ "$done" != "0" ]; then
+            echo "Backup for $day already exists"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # קודם הקוד: גם כשסוד חסר, צעד ההתראה בסוף צריך את scripts/workflow-alert.mjs
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != '1'
+        with:
+          fetch-depth: 0
+
+      - name: Secrets are set
+        if: steps.gate.outputs.skip != '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::חסר הסוד DATABASE_URL_BACKUP (GitHub → Settings → Secrets → Actions). בלי זה אין גיבוי של המסד."; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != '1'
+        with:
+          node-version: 22
+
+      # GitHub's machines only: the plant's runner has the PostgreSQL 18 client built in (gold-flow-server/ci-runner/provision.sh)
+      - name: PostgreSQL client 18
+        if: steps.gate.outputs.skip != '1' && runner.environment == 'github-hosted'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Database
+        if: steps.gate.outputs.skip != '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          mkdir -p out
+          /usr/lib/postgresql/18/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file out/db.dump
+          # בדיקה שהגיבוי נפתח: רשימת התוכן, ושיש בו את הטבלאות העיקריות
+          /usr/lib/postgresql/18/bin/pg_restore --list out/db.dump > out/db-contents.txt
+          for t in orders work_orders dies print_jobs; do
+            grep -q "TABLE DATA public $t " out/db-contents.txt || { echo "::error::הטבלה $t חסרה בגיבוי"; exit 1; }
+          done
+          # הגודל של הגיבוי הטוב הקודם, לבדיקה אחרי השמירה (Size). אין חיבור / אין טבלה = אין השוואה
+          prev=$(/usr/lib/postgresql/18/bin/psql "$DATABASE_URL" -Atqc "select db_bytes from backup_runs where status in ('ok', 'no-files') and db_bytes > 0 order by made_at desc limit 1" 2>/dev/null || true)
+          echo "PREV_DB_BYTES=$prev" >> "$GITHUB_ENV"
+
+      - name: Files (Vercel Blob)
+        id: files
+        if: steps.gate.outputs.skip != '1'
+        continue-on-error: true
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          if [ -z "$BLOB_READ_WRITE_TOKEN" ]; then echo "::warning::חסר BLOB_READ_WRITE_TOKEN — הקבצים לא גובו"; exit 0; fi
+          blob=$(node -p "require('./package.json').dependencies['@vercel/blob']")
+          mkdir -p /tmp/blob && (cd /tmp/blob && npm init -y >/dev/null && npm install --silent "@vercel/blob@$blob")
+          # מודול ES מוצא חבילות לפי התיקייה של הסקריפט (NODE_PATH לא עובד) — מריצים אותו מליד ה־node_modules
+          cp scripts/backup/blob-backup.mjs scripts/backup/blob-backup-core.mjs /tmp/blob/
+          node /tmp/blob/blob-backup.mjs "$PWD/out/files"
+
+      - name: Code
+        if: steps.gate.outputs.skip != '1'
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          # הקוד פעם בשבוע (ראשון) או בהרצה ידנית — שאר הלילות רק המסד והקבצים
+          if [ "$(TZ=Asia/Jerusalem date +%u)" = "7" ] || [ "$MANUAL" = "true" ]; then
+            git bundle create out/code.bundle --all
+            git bundle verify out/code.bundle >/dev/null
+          fi
+          node -e '
+            const fs = require("fs");
+            const size = (p) => fs.existsSync(p) ? fs.statSync(p).size : 0;
+            const files = fs.existsSync("out/files") ? fs.readdirSync("out/files", { recursive: true }).filter((f) => fs.statSync("out/files/" + f).isFile()).length : 0;
+            fs.writeFileSync("out/manifest.json", JSON.stringify({ day: process.argv[1], commit: process.argv[2], made: new Date().toISOString(), dbBytes: size("out/db.dump"), files, codeBytes: size("out/code.bundle") }, null, 2));
+          ' "${{ steps.gate.outputs.day }}" "$(git rev-parse HEAD)"
+          cat out/manifest.json
+
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: steps.gate.outputs.skip != '1'
+        with:
+          name: gold-flow-backup-${{ steps.gate.outputs.day }}
+          path: out/
+          retention-days: 5
+          if-no-files-found: error
+
+      # המסד לא התכווץ (סקירה 10.12 #13): אחרי השמירה, כך שגיבוי קטן נשמר ורק מסומן. נכשל = הריצה אדומה, ונרשמת כנכשלה
+      - name: Size
+        id: size
+        if: steps.gate.outputs.skip != '1' && steps.upload.outcome == 'success'
+        env:
+          ACCEPT: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_smaller }}
+        run: node scripts/backup/size-check.mjs "$(stat -c %s out/db.dump)" "$PREV_DB_BYTES" "$ACCEPT"
+
+      # הקבצים נכשלו והמסד כבר נשמר למעלה: הריצה נשארת אדומה, כדי ש־GitHub ישלח מייל
+      - name: Files failed
+        if: steps.files.outcome == 'failure'
+        run: |
+          echo "::error::המסד נשמר, הקבצים לא. אם הודעת השגיאה בצעד Files מדברת על הטוקן: מדביקים ב־https://github.com/${{ github.repository }}/settings/secrets/actions/BLOB_READ_WRITE_TOKEN שורה אחת שמתחילה ב־vercel_blob_rw_ (מה־Blob store ב־Vercel)"; exit 1
+
+      # רישום הריצה ב־GOLD FLOW (ניהול ← גיבוי): הצליחה / מסד בלי קבצים / נכשלה, גודל, וקישור להורדה. גם כשהריצה נכשלה באמצע
+      - name: Record in GOLD FLOW
+        if: always() && steps.gate.outputs.skip != '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          STATUS: ${{ job.status == 'success' && 'ok' || steps.size.outcome != 'failure' && steps.files.outcome == 'failure' && steps.upload.outcome == 'success' && 'no-files' || 'failed' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          DAY: ${{ steps.gate.outputs.day }}
+        run: |
+          psql=/usr/lib/postgresql/18/bin/psql
+          if [ -z "$DATABASE_URL" ] || [ ! -x "$psql" ]; then echo "לא נרשם (אין חיבור למסד)"; exit 0; fi
+          size() { [ -f "$1" ] && stat -c %s "$1" || echo 0; }
+          files=$( [ -d out/files ] && find out/files -type f | wc -l || echo 0 )
+          "$psql" "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "
+            insert into backup_runs (id, day, status, db_bytes, code_bytes, files, commit_sha, run_url)
+            values ('$RUN_ID', '$DAY', '$STATUS', $(size out/db.dump), $(size out/code.bundle), $files, '$GITHUB_SHA', '$RUN_URL')
+            on conflict (id) do update set status = excluded.status, db_bytes = excluded.db_bytes, code_bytes = excluded.code_bytes,
+              files = excluded.files, made_at = now()" || echo "::warning::הרישום ב־GOLD FLOW נכשל — הגיבוי עצמו נשמר"
+
+      # ops-alert (סקירה 10.12 #13): ריצה שנכשלה פותחת issue אחד (או מגיבה על הפתוח), ops-watch שולח ממנו התראה לטלפון
+      - name: Alert on failure
+        if: failure() && steps.gate.outputs.skip != '1'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DAY: ${{ steps.gate.outputs.day }}
+          FILES: ${{ steps.files.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+        run: |
+          what="the backup failed"
+          [ "$UPLOAD" = "success" ] && what="the database was saved, but the run failed (files: $FILES; see the size and files steps)"
+          node scripts/workflow-alert.mjs open "workflow failed: Nightly backup" "Night $DAY: $what. Run: $RUN_URL"
+
+      - name: Clear the alert
+        if: success() && steps.gate.outputs.skip != '1'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DAY: ${{ steps.gate.outputs.day }}
+        run: |
+          node scripts/workflow-alert.mjs close "workflow failed: Nightly backup" "Green again: night $DAY backed up in full. Run: $RUN_URL"

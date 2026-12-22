@@ -1,0 +1,93 @@
+# הבדיקה לאחור של המיון האוטומטי של תור הקליטה (CTO, 24.11.2026; scripts/intake-triage-backtest.ts). קריאה בלבד.
+# מי מפעיל: Claude או ה־CTO, ידנית: Actions → Intake triage backtest → Run workflow. התוצאה ב־step summary:
+# מספרים מצטברים ומזהי הצעות בלבד (בלי נושא, שולח, גוף מייל או שמות קבצים).
+# בטיחות: הסקריפט פותח BEGIN READ ONLY שנגמר ב־ROLLBACK, ומריץ רק select אחת. לא רץ על PR ולא על push.
+# סוד: DATABASE_URL_BACKUP, אותו חיבור שהגיבוי הלילי ו־migrate.yml משתמשים בו — יש לו הרשאת כתיבה, ולכן רץ רק מ־main
+# (ביקורת ה־CTO על #142): אין בחירת ענף, ושלב שמירה עוצר כל הפעלה מענף אחר. תפקיד קריאה בלבד במסד — בהמשך.
+name: Intake triage backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "כמה ימים אחורה (1–60)"
+        required: true
+        default: "28"
+      since:
+        description: "מתאריך / שעה UTC (YYYY-MM-DD או YYYY-MM-DDTHH:MM); ריק = לפי days"
+        required: false
+        default: ""
+      recorded:
+        description: "ההחלטות כפי שנרשמו במצב צל (payload.triage), להשוואה"
+        type: boolean
+        default: false
+      ids:
+        description: "טבלה לפי הצעה (מזהים בלבד), להשוואה מול הבוט"
+        type: boolean
+        default: false
+      draft:
+        description: "סף לטיוטה (0–1; ריק = ברירת המחדל בקוד)"
+        required: false
+        default: ""
+      plant:
+        description: "מזהה מפעל (ריק = כולם)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intake-backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Only from main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::רק מ־main (הסוד יכול לכתוב במסד)"; exit 1; fi
+
+      - name: Secret is set
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+        run: |
+          if [ -z "$DATABASE_URL" ] && [ -z "$DATABASE_URL_READONLY" ]; then echo "::error::חסר הסוד DATABASE_URL_READONLY וגם DATABASE_URL_BACKUP"; exit 1; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pg only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "pg@$pgv"
+
+      - name: Backtest (read only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+          DAYS: ${{ inputs.days }}
+          DRAFT: ${{ inputs.draft }}
+          PLANT: ${{ inputs.plant }}
+          SINCE: ${{ inputs.since }}
+          RECORDED: ${{ inputs.recorded }}
+          IDS: ${{ inputs.ids }}
+        run: |
+          args=(--days "$DAYS")
+          if [ -n "$DRAFT" ]; then args+=(--draft "$DRAFT"); fi
+          if [ -n "$PLANT" ]; then args+=(--plant "$PLANT"); fi
+          if [ -n "$SINCE" ]; then
+            [[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$ ]] || { echo "::error::since לא תקין"; exit 1; }
+            args+=(--since "$SINCE")
+          fi
+          if [ "$RECORDED" = "true" ]; then args+=(--recorded); fi
+          if [ "$IDS" = "true" ]; then args+=(--ids); fi
+          node --import ./_test/db/register.mjs scripts/intake-triage-backtest.ts "${args[@]}"

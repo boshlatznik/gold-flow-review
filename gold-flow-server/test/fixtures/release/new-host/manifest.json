@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "product": "gold-flow-server",
+  "version": "0.9.4",
+  "urgency": "normal",
+  "urgencyReason": "",
+  "minHost": "9.0.0",
+  "keyId": "e7ca91f61f9bff9a",
+  "files": [
+    {
+      "path": "core.mjs",
+      "sha256": "620618e0b5d0063dfd8c17650870032b907120f7870cae82c040ea60b1a405dd",
+      "size": 124
+    }
+  ]
+}

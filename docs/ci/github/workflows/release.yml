@@ -1,0 +1,151 @@
+# קידום ל־production בקבוצות (מפרט 02, 22.11.2026): כל סשן פותח PR אל `next`; פעמיים ביום `next` מתקדם אל `main`, ו־main הוא מה שנבנה ב־Vercel.
+# ירד מ־89 פריסות בשבוע ל־3 ביום לכל היותר, ופריסה אחת מכילה כמה PR.
+# שעות: 02:30 ו־10:30 UTC, ראשון עד שישי (04:30 ו־12:30 בישראל בחורף): לפני המשמרת ובצהריים. אפשר גם ידנית (workflow_dispatch).
+# שלבים: יש מה לקדם? · "ci / checks" ירוק על ראש next · החבילה המלאה של בדיקות המסד · אין הגירה ממתינה במסד החי · פותח (או מעדכן) PR מ־next אל main בשם "Release <date>".
+# (23.11.2026) main מוגן בכלל בלי עקיפה: נדרש PR ו־"ci / checks". ה־workflow לא דוחף ל־main ולא ממזג: אדם (ה־CTO) ממזג את ה־PR.
+# הגירה ממתינה = עוצרים עם הוראה ("הריצו Migrate database עם ref=next"), כי ה־build בפרודקשן ממילא נכשל ב־db:check.
+# אין מיזוג אוטומטי: ענף שלא מתקדם ב־fast-forward (hotfix ישיר ל־main) עוצר את הקידום עד שמישהו ממזג את main ל־next (backmerge.yml עושה זאת כשאין קונפליקט).
+# סוד RELEASE_TOKEN (בעלים, O3): טוקן מוגבל למאגר הזה עם pull-requests:write ו־contents:read, בלי עקיפת כללים. נדרש טוקן ולא github.token כדי שה־PR יפעיל את ci / checks. מחליפים אחת ל־90 יום.
+# הטוקן נמצא רק בשלב הדחיפה האחרון (env של אותו שלב): ה־checkout בלי הטוקן ובלי credentials שמורים, כך ש־npm ci והבדיקות לא יכולים לקרוא אותו.
+# אין טוקן, או אין עדיין ענף next (לפני O2/O3): הודעה ודילוג בשקט, בלי ריצה אדומה פעמיים ביום. נכשלים רק על בעיה אמיתית בקידום.
+# הערה: החבילה המלאה (~35 דקות) יכולה להסיט את הקידום של 04:30 לקרוב ל־05:10. אם זה נהיה בעיה — מריצים אותה בלילה על next
+# ודורשים כאן רק הצלחה על אותו SHA (הצעת המפרט). ל"סכנת חיים" יש הפעלה ידנית עם skip_full_suite.
+name: release
+
+on:
+  # schedule מושבת (מפרט 02b, 23.11.2026): ה־CTO מחזיר את ה־cron כשתור ה־PR מתרוקן ו־next נוצר. עד אז רק הפעלה ידנית.
+  #schedule:
+  #  - cron: "30 2,10 * * 0-5"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "למה מקדמים עכשיו"
+        required: false
+      skip_full_suite:
+        description: "לדלג על החבילה המלאה (רק כשהיא כבר רצה על אותו SHA)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Jerusalem
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Is release set up?
+        id: setup
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::notice::אין RELEASE_TOKEN (בעלים O3) — אין קידום"
+            echo "### אין RELEASE_TOKEN עדיין (בעלים O3) — דילוג" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # בלי טוקן ובלי credentials שמורים; קריאה בלבד עם טוקן הריצה. fetch-depth 0 מביא את כל הענפים, כולל origin/main ו־origin/next
+      - uses: actions/checkout@v5
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Is there anything to release?
+        id: ahead
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          if ! git rev-parse --verify -q refs/remotes/origin/next >/dev/null; then
+            echo "::notice::אין ענף next עדיין (בעלים O2) — אין מה לקדם"
+            echo "### אין ענף next עדיין (בעלים O2) — אין מה לקדם" >> "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          n=$(git rev-list --count origin/main..origin/next)
+          if [ "$n" -eq 0 ]; then
+            echo "### Nothing to release: next is not ahead of main" >> "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # ה־PR נפתח גם כש־next לא כולל את main (מיזוג PR יוצר commit ב־main ש־backmerge.yml מחזיר ל־next). רק מציינים
+          if ! git merge-base --is-ancestor origin/main origin/next; then
+            echo "::notice::next לא כולל את main — ה־PR ייפתח, אבל כדאי למזג main ל־next (backmerge.yml) לפני המיזוג"
+            echo "### next לא כולל את main. ה־PR נפתח; ממזגים main ל־next (backmerge.yml) לפני שממזגים אותו" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "sha=$(git rev-parse origin/next)" >> "$GITHUB_OUTPUT"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - name: "ci / checks is green on the head of next"
+        if: steps.ahead.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.ahead.outputs.sha }}
+        run: |
+          verdict=$(gh api "repos/${{ github.repository }}/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "ci / checks")] | sort_by(.started_at) | last | .conclusion // "none"')
+          echo "ci / checks on $SHA: $verdict"
+          if [ "$verdict" != "success" ]; then echo "::error::ci / checks לא ירוק על $SHA ($verdict)"; exit 1; fi
+
+      - uses: actions/setup-node@v5
+        if: steps.ahead.outputs.go == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check out the head of next
+        if: steps.ahead.outputs.go == 'true'
+        env:
+          SHA: ${{ steps.ahead.outputs.sha }}
+        run: git checkout --detach "$SHA"
+      - run: npm ci --no-audit --no-fund
+        if: steps.ahead.outputs.go == 'true'
+
+      - name: Full DB suite
+        if: steps.ahead.outputs.go == 'true' && !inputs.skip_full_suite
+        timeout-minutes: 75
+        run: npm run test:db
+
+      # קריאה בלבד. VERCEL_ENV=production מחזיר כשל כשיש הגירה ממתינה (checkVerdict): בדיוק מה שה־build היה עושה
+      - name: No pending migration in production
+        if: steps.ahead.outputs.go == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          VERCEL_ENV: production
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::חסר הסוד DATABASE_URL_BACKUP"; exit 1; fi
+          if ! node scripts/migrate.mjs --check | tee pending.txt; then
+            { echo "### יש הגירה ממתינה — לא מקדמים"; echo '```'; cat pending.txt; echo '```'; echo "הריצו: Actions → Migrate database, ref=next, apply=true, ואז הקידום ירוץ שוב."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # הטוקן רק כאן, ב־env של השלב הזה. לא דוחפים ל־main ולא ממזגים: פותחים PR מ־next אל main, או מעדכנים את הפתוח (כותרת וגוף)
+      - name: Open or update the release PR (next → main)
+        if: steps.ahead.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          SHA: ${{ steps.ahead.outputs.sha }}
+          REASON: ${{ inputs.reason || github.event_name }}
+        run: |
+          title="Release $(date +%F)"
+          {
+            echo "Release of \`next\` ($(git rev-parse --short "$SHA")) into \`main\`. Reason: $REASON."
+            echo
+            echo "Checked by the workflow: \`ci / checks\` is green on that commit, the full DB suite passed, no migration is pending in production."
+            echo "The workflow does not merge; merge this PR when you are ready (the \`ci / checks\` run on this PR is required)."
+            echo
+            git log --pretty='- %s (%h)' origin/main.."$SHA"
+          } > release-body.md
+          cat release-body.md >> "$GITHUB_STEP_SUMMARY"
+          existing=$(gh pr list --repo "${{ github.repository }}" --base main --head next --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --repo "${{ github.repository }}" --title "$title" --body-file release-body.md
+            echo "Updated release PR #$existing" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create --repo "${{ github.repository }}" --base main --head next --title "$title" --body-file release-body.md
+          fi

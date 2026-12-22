@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The GOLD FLOW Server service host (docs/specs/gold-flow-server.md §1, §2): ServiceBase, a Job Object for the Node children, the
+       status pipe, the Event Log source and the DACL check. .NET Framework 4.8 is part of Windows 10 1903+, 11 and Server 2019+.
+       Version: the same as gold-flow-server/version.json (test/host-version.test.mjs). -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>GoldFlowServer</AssemblyName>
+    <RootNamespace>GoldFlow.Server</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Version>0.28.7</Version>
+    <Product>GOLD FLOW Server</Product>
+    <Company>GOLD FLOW</Company>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- the GOLD FLOW "GF" logo (public/favicon.svg, drawn by installer/make-icons.mjs): title bar, taskbar, Explorer -->
+    <ApplicationIcon>src\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.ServiceProcess" />
+    <!-- the first-run setup and the status window (WinForms, part of .NET Framework 4.8) -->
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <!-- BigInteger, for the Ed25519 check of a release (Update/Ed25519.cs) -->
+    <Reference Include="System.Numerics" />
+    <!-- DPAPI for the WhatsApp worker key, WMI to find host 1.2.3's processes (Setup/Cutover.cs) -->
+    <Reference Include="System.Security" />
+    <!-- SqlClient for the Hashavshevet queries, read only (Erp/ErpSql.cs, stage 14): part of .NET Framework, no package -->
+    <Reference Include="System.Data" />
+    <Reference Include="System.Management" />
+    <!-- the Hashavshevet service's local account goldflow-erp, when that is the choice (Erp/ErpWindows.cs) -->
+    <Reference Include="System.DirectoryServices.AccountManagement" />
+    <!-- the computer's memory, for the CI runner role's requirement and cap (Setup/CiRunner.cs) -->
+    <Reference Include="Microsoft.VisualBasic" />
+    <!-- unpacking the classic install package for the host's own update (Update/HostUpdater.cs, 0.24.0) -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the roles page and every text, he/en, inside the exe: nothing is read from the install folder (test/setup-catalog.test.mjs) -->
+    <EmbeddedResource Include="src\roles.json" LogicalName="roles.json" />
+    <EmbeddedResource Include="src\strings.json" LogicalName="strings.json" />
+    <!-- the same icon for the windows and the tray (Ui/QrPanel.cs AppIcon) -->
+    <EmbeddedResource Include="src\app.ico" LogicalName="app.ico" />
+    <!-- the release public key, the only trust anchor of an update (release/KEY.md); "none" until Tom sets it -->
+    <EmbeddedResource Include="..\release\release-key.pub" LogicalName="release-key.pub" />
+    <!-- the CI runner role's scripts and pinned downloads (Setup/CiRunner.cs writes them to %ProgramData%\GoldFlowCI at apply) -->
+    <EmbeddedResource Include="..\ci-runner\install.ps1" LogicalName="ci-runner/install.ps1" />
+    <EmbeddedResource Include="..\ci-runner\remove.ps1" LogicalName="ci-runner/remove.ps1" />
+    <EmbeddedResource Include="..\ci-runner\provision.sh" LogicalName="ci-runner/provision.sh" />
+    <EmbeddedResource Include="..\ci-runner\versions.json" LogicalName="ci-runner/versions.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- reference assemblies only (Microsoft's own package), so the host also builds where no .NET Framework targeting pack is installed -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

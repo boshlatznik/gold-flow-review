@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "description": "הרשימה ההתחלתית של מדידת הקליטה: כל כשל שתועד (18-22.11.2026), עם מה שידוע מהדיווחים. null = לא ידוע עדיין. fixture: missing = המייל עצמו עוד לא נמסר (הוא בתיקייה הפרטית, לא בגיט). הסוגים הם הקטגוריות של קטלוג הדואר. את ~150 מיילי ההזמנות ו־50+ מה שאינו הזמנה מוסיפים כאן (או ב־manifest.json בתיקייה הפרטית) כשמייצאים אותם.",
+  "cases": [
+    {
+      "id": "custc-po262710-order",
+      "customer": "לקוח ג",
+      "note": "פריט cf11fa10: FW: PO262710 הזמנת רכש מספר. ההזמנה עצמה (לפני הביטול) היא הזמנה של לקוח",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": "PO262710", "taxId": null, "lines": null }
+    },
+    {
+      "id": "custc-po262710-cancel",
+      "customer": "לקוח ג",
+      "note": "אותו שרשור, 19.10: 'תודה איש ה־IT לשעבר / ההזמנה בוטלה'. תגובה בשרשור, לא הזמנה חדשה. מצב הפריט בתור (נדחה: בוטלה) לא נמדד כאן: הוא תלוי במה שכבר בתור",
+      "fixture": "missing",
+      "expected": { "class": "other" }
+    },
+    {
+      "id": "millennium-custj-1814-approval",
+      "customer": "לקוח י",
+      "note": "פריט 3c6a8295: Re: שקית נייר עם ידיות משרוך בד - עמרם אברהם; 'מאושרת להדפסה, רכש מס׳ 1814'. אישור גרפיקה",
+      "fixture": "missing",
+      "expected": { "class": "graphics" }
+    },
+    {
+      "id": "tory-quote-outgoing",
+      "customer": "Customer chocolate",
+      "note": "פריט bffb0286: tamir@ 'Re: Customer chocolate', 6,000 יח׳ ב־1.65 ₪. הצעת מחיר שיצאה מאיתנו",
+      "fixture": "missing",
+      "expected": { "class": "customer_quote" }
+    },
+    {
+      "id": "custb-potato-plate-die-162331",
+      "customer": "לקוח ב",
+      "note": "פריט b2a3a2fa: Fwd: עיצוב צלחת (תפוח אדמה); Potato_Plate_Print.pdf, מבלט 162331 רק בקובץ; העבודה כבר פתוחה (פקע 192730, הזמנה 5351). קובץ גרפיקה, לא הזמנה",
+      "fixture": "missing",
+      "expected": { "class": "graphics" }
+    },
+    {
+      "id": "filtuna-tamir-mail-12-11",
+      "customer": "פילטונה",
+      "note": "הפקעות 1003459-61 נפתחו ידנית עם 'a worker mail 12.11' (מבלט Dot151698). המייל עצמו הוא הזמנה של לקוח; הכפילות מול הפקעות לא נמדדת כאן",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": null, "taxId": null, "lines": null }
+    },
+    {
+      "id": "custr-0154333",
+      "customer": "custr",
+      "note": "הזמנה 0154333 = 26/00116; אפסים מובילים במספר, ופקע מבוטלת באותו מספר שנחשבה כפילות",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": "0154333", "taxId": null, "lines": null }
+    },
+    {
+      "id": "custr-154030",
+      "customer": "custr",
+      "note": "הזמנת custr 154030 (מהדיווח של 22.11)",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": "154030", "taxId": null, "lines": null }
+    },
+    {
+      "id": "doron-5067",
+      "customer": "Doron Tools Ltd",
+      "note": "פריט eba1274a: Doron_Tools_Ltd_Purchase_Order_5067.pdf, שכבת טקסט נקייה. השער אמר הזמנה (עם כמות 3200 שהיא הסכום), הקורא אמר not_order וכל השורות נזרקו",
+      "fixture": "missing",
+      "expected": {
+        "class": "customer_order",
+        "orderNo": "5067",
+        "taxId": "519000111",
+        "lines": [{ "itemCode": "1776", "qty": 1000, "unitPrice": 3.2, "due": "2026-11-30" }]
+      }
+    },
+    {
+      "id": "delta-galil-1428200",
+      "customer": "לקוח ל",
+      "note": "פריט 1c3385f5 (ממתין מ־05.11): הזמנות 1428200 / 1428204 / 1428208, אותה תקלה של דורון 5067. המספר הראשון נמדד",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": "1428200", "taxId": null, "lines": null }
+    },
+    {
+      "id": "big-bag-32799",
+      "customer": "ביג בג",
+      "note": "פריט d714d6f1: נקרא קובץ הגרפיקה במקום HashDoc_2_240105.pdf",
+      "fixture": "missing",
+      "expected": { "class": "customer_order", "orderNo": "32799", "taxId": null, "lines": null }
+    },
+    {
+      "id": "custe-po26000104",
+      "customer": "לקוח ה",
+      "note": "הצעה 9f1d13f2: 'הזמנה מס PO26000104.pdf', Priority, 8 שורות (נקלטו 5). המק״ט כאן הוא המק״ט של הלקוח כמו שנקרא מהמסמך; במפעל, שורה שיש לברקוד שלה כרטיס בקטלוג מקבלת את הברקוד",
+      "fixture": "missing",
+      "expected": {
+        "class": "customer_order",
+        "orderNo": "PO26000104",
+        "taxId": "519000087",
+        "lines": [
+          { "itemCode": "BXADB040", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXADB042", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXADB044", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXADOGRVE", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXTURMGINGER", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXADOCHAM", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXADOVER", "qty": 5000, "unitPrice": 0.5 },
+          { "itemCode": "BXLIMETREEFL", "qty": 5000, "unitPrice": 0.5 }
+        ]
+      }
+    },
+    {
+      "id": "mm2000-heads-up",
+      "customer": "ספק לו",
+      "note": "פריט ef007e00: 'FW: עיבודים', 'בבקשה לפתוח הזמנות חדשות', ארבע שורות, בלי תעודות משלוח. הודעה מוקדמת, לא הזמנה",
+      "fixture": "missing",
+      "expected": { "class": "other" }
+    }
+  ]
+}

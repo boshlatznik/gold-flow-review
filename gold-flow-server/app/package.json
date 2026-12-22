@@ -1,0 +1,16 @@
+{
+  "name": "gold-flow-server-app",
+  "private": true,
+  "type": "module",
+  "description": "The Node core of GOLD FLOW Server. Bundled by esbuild into one file per module; nothing from here is installed on a server as node_modules.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "qrcode": "1.5.4"
+  }
+}

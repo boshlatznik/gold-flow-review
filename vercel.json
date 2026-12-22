@@ -1,0 +1,27 @@
+{
+  "installCommand": "npm install --omit=dev --no-audit --no-fund",
+  "ignoreCommand": "bash scripts/vercel-ignore.sh",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  },
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/control/nightly",
+      "schedule": "45 20 * * *"
+    },
+    {
+      "path": "/api/control/mail-pull",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/control/meals-tick",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

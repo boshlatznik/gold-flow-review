@@ -1,0 +1,181 @@
+# הרצת ניסיון של מיגרציות על ענף Neon זמני (CTO, 24.11.2026: "dry-run של המיגרציה על ענף Neon, והפלט ב־PR").
+# המסד החי לא נוגע: נוצר ענף Neon חדש מהענף הראשי (העתק, copy-on-write), המיגרציות של הענף ב־git רצות עליו, בודקים שלא נשאר
+# קובץ ממתין, מדפיסים מה השתנה במבנה (pg_dump --schema-only לפני ואחרי) — והענף נמחק תמיד בסוף.
+# מי מפעיל: Claude או ה־CTO, ידנית: Actions → Migration dry run (Neon branch) → Run workflow, עם הענף ב־git שבו המיגרציה.
+# בטיחות (ביקורת ה־CTO על #144):
+#   • רק מ־main: שלב ראשון עוצר הפעלה מענף אחר. הסקריפטים (scripts/migrate.mjs) תמיד מ־main; מהענף רק migrations/*.sql.
+#   • לפני שרץ SQL כלשהו: קבצים שמזכירים dblink / postgres_fdw / create extension|server|subscription / user mapping /
+#     COPY … PROGRAM / lo_import / pg_read_file — הריצה נעצרת (אין דרך מהענף אל מחוץ למסד).
+#   • ענף Neon מעתיק את התפקידים עם הסיסמאות של הייצור: מיד אחרי היצירה הסיסמה של התפקיד בענף מתאפסת (Neon API), והחיבור
+#     נבנה מהסיסמה החדשה בלבד. הכתובת, הסיסמה (הישנה והחדשה) ו־user@host מוסתרים ביומן.
+#   • parent_id מפורש (הענף הראשי, מה־API), expires_at = עכשיו + שעתיים (Neon מוחק לבד גם אם המחיקה נכשלה); Neon שלא קיבל את
+#     התוקף — הריצה נכשלת. השם כולל את מספר הריצה. הכתובת של הענף החדש נבדקת מול הכתובת של הענף הראשי (מה־API, לא מסוד).
+# סודות: NEON_API_KEY, NEON_PROJECT_ID (כמו restore.yml). אין כאן חיבור למסד החי.
+name: Migration dry run (Neon branch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "הענף ב־git שבו המיגרציות החדשות (רק migrations/*.sql נלקחים ממנו)"
+        required: true
+      describe:
+        description: "טבלאות להדפיס את המבנה שלהן אחרי ההרצה, מופרדות בפסיק (לא חובה)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-dry-run
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PGBIN: /usr/lib/postgresql/18/bin
+      NEON_API: https://console.neon.tech/api/v2
+    steps:
+      - name: Only from main, and the inputs
+        env:
+          REF: ${{ inputs.ref }}
+          DESCRIBE: ${{ inputs.describe }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::רק מ־main"; exit 1; fi
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,120}$ ]] || { echo "::error::שם ענף לא תקין"; exit 1; }
+          [[ "$DESCRIBE" =~ ^[a-z0-9_,]{0,300}$ ]] || { echo "::error::רשימת טבלאות לא תקינה"; exit 1; }
+          [ -n "$NEON_API_KEY" ] || { echo "::error::חסר הסוד NEON_API_KEY"; exit 1; }
+          [ -n "$NEON_PROJECT_ID" ] || { echo "::error::חסר הסוד NEON_PROJECT_ID"; exit 1; }
+
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: The migration files of the branch (SQL only), and what they may not do
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin "$REF"
+          git checkout FETCH_HEAD -- migrations/
+          changed=$(git status --porcelain | awk '{print $2}')
+          echo "$changed" | grep -v -E '^migrations/[^/]+\.sql$' | grep . && { echo "::error::מהענף נלקחים רק קבצי migrations/*.sql"; exit 1; } || true
+          # לפני כל SQL: בלי דרך החוצה מהמסד (dblink / FDW / הרחבה / שרת / מנוי / user mapping / COPY PROGRAM / קריאת קבצים)
+          bad=$(grep -l -i -E 'dblink|postgres_fdw|create[[:space:]]+(extension|server|subscription)|user[[:space:]]+mapping|copy[^;]*program|lo_import|pg_read_(binary_)?file' migrations/*.sql || true)
+          if [ -n "$bad" ]; then echo "::error::מיגרציה עם פקודה אסורה בהרצת ניסיון: $bad"; exit 1; fi
+          echo "NEW_FILES<<EOF" >> "$GITHUB_ENV"; echo "${changed:-none}" >> "$GITHUB_ENV"; echo "EOF" >> "$GITHUB_ENV"
+          echo "קבצים מהענף: ${changed:-אין}"
+
+      # actions/setup-node v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+
+      - name: Install pg only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "pg@$pgv"
+
+      - name: PostgreSQL client 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: A throwaway Neon branch with its own password
+        id: branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          REF: ${{ inputs.ref }}
+        run: |
+          api() { curl -sS -w "\n%{http_code}" -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" "$@"; }
+          ok() { [ "${1:0:1}" = "2" ]; }
+          # הענף הראשי (parent_id מפורש) והכתובת שלו — להשוואה, בלי סוד של המסד החי
+          out=$(api "$NEON_API/projects/$NEON_PROJECT_ID/branches"); code=$(echo "$out" | tail -n1); res=$(echo "$out" | sed '$d')
+          ok "$code" || { echo "::error::Neon החזיר $code ברשימת הענפים"; exit 1; }
+          parent=$(echo "$res" | jq -r '[.branches[] | select(.default == true)] | if length == 1 then .[0].id else empty end')
+          [ -n "$parent" ] || { echo "::error::לא נמצא ענף ראשי אחד ב־Neon"; exit 1; }
+          out=$(api "$NEON_API/projects/$NEON_PROJECT_ID/endpoints"); code=$(echo "$out" | tail -n1); res=$(echo "$out" | sed '$d')
+          ok "$code" || { echo "::error::Neon החזיר $code ברשימת הנקודות"; exit 1; }
+          live_host=$(echo "$res" | jq -r --arg b "$parent" '[.endpoints[] | select(.branch_id == $b and .type == "read_write") | .host] | .[0] // empty')
+          [ -n "$live_host" ] || { echo "::error::לא נמצאה הכתובת של הענף הראשי"; exit 1; }
+          echo "::add-mask::$live_host"
+
+          name="migrate-dry-$(echo "$REF" | tr -c 'A-Za-z0-9-' '-' | cut -c1-30)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          expires=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)
+          body=$(jq -n --arg n "$name" --arg p "$parent" --arg e "$expires" '{branch: {name: $n, parent_id: $p, expires_at: $e}, endpoints: [{type: "read_write"}]}')
+          out=$(api -X POST "$NEON_API/projects/$NEON_PROJECT_ID/branches" -d "$body"); code=$(echo "$out" | tail -n1); res=$(echo "$out" | sed '$d')
+          ok "$code" || { echo "::error::Neon החזיר $code ביצירת הענף: $(echo "$res" | jq -r '.message // empty' 2>/dev/null)"; exit 1; }
+          id=$(echo "$res" | jq -r '.branch.id // empty')
+          [ -n "$id" ] || { echo "::error::Neon לא יצר ענף"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          # הסיסמה שהועתקה מהייצור: מוסתרת מיד, ולא משמשת לחיבור
+          old_pw=$(echo "$res" | jq -r '.connection_uris[0].connection_parameters.password // empty'); [ -n "$old_pw" ] && echo "::add-mask::$old_pw"
+          old_uri=$(echo "$res" | jq -r '.connection_uris[0].connection_uri // empty'); [ -n "$old_uri" ] && echo "::add-mask::$old_uri"
+          # תוקף: Neon חייב לקבל אותו, אחרת נכשלים (ענף בלי תוקף לא נשאר בשקט)
+          [ "$(echo "$res" | jq -r '.branch.expires_at // empty')" != "" ] || { echo "::error::Neon לא קיבל expires_at לענף"; exit 1; }
+          role=$(echo "$res" | jq -r '.connection_uris[0].connection_parameters.role // empty')
+          db=$(echo "$res" | jq -r '.connection_uris[0].connection_parameters.database // empty')
+          host=$(echo "$res" | jq -r '.connection_uris[0].connection_parameters.host // empty')
+          [ -n "$role" ] && [ -n "$db" ] && [ -n "$host" ] || { echo "::error::חסרים פרטי חיבור לענף"; exit 1; }
+          echo "::add-mask::$host"; echo "::add-mask::$role@$host"
+          [ "${host/-pooler/}" != "${live_host/-pooler/}" ] || { echo "::error::כתובת הענף זהה למסד החי — עוצר"; exit 1; }
+          # (א) סיסמה חדשה לתפקיד בענף — מכאן החיבור כבר אינו בפרטי הייצור
+          sleep 3
+          for i in 1 2 3 4 5 6; do
+            out=$(api -X POST "$NEON_API/projects/$NEON_PROJECT_ID/branches/$id/roles/$role/reset_password"); code=$(echo "$out" | tail -n1); res=$(echo "$out" | sed '$d')
+            ok "$code" && break; sleep 5
+          done
+          ok "$code" || { echo "::error::איפוס הסיסמה בענף נכשל ($code)"; exit 1; }
+          pw=$(echo "$res" | jq -r '.role.password // empty')
+          [ -n "$pw" ] && [ "$pw" != "$old_pw" ] || { echo "::error::Neon לא החזיר סיסמה חדשה"; exit 1; }
+          echo "::add-mask::$pw"
+          enc=$(jq -rn --arg v "$pw" '$v|@uri')
+          uri="postgresql://$role:$enc@$host/$db?sslmode=require"
+          echo "::add-mask::$uri"
+          echo "BRANCH_URI=$uri" >> "$GITHUB_ENV"
+          for i in $(seq 1 36); do $PGBIN/psql "$uri" -Atqc "select 1" >/dev/null 2>&1 && break; sleep 5; done
+          $PGBIN/psql "$uri" -Atqc "select 1" >/dev/null
+
+      - name: Run the migrations on the branch, check nothing is pending, and diff the schema
+        env:
+          DESCRIBE: ${{ inputs.describe }}
+          REF: ${{ inputs.ref }}
+        run: |
+          set -o pipefail
+          $PGBIN/pg_dump "$BRANCH_URI" --schema-only --no-owner --no-privileges -n public > before.sql
+          DATABASE_URL="$BRANCH_URI" node scripts/migrate.mjs 2>&1 | tee run.txt
+          DATABASE_URL="$BRANCH_URI" VERCEL_ENV=production node scripts/migrate.mjs --check 2>&1 | tee -a run.txt
+          $PGBIN/pg_dump "$BRANCH_URI" --schema-only --no-owner --no-privileges -n public > after.sql
+          # רק טבלאות, עמודות, אינדקסים ואילוצים — לא הערות ולא שורות ריקות
+          diff -u before.sql after.sql | grep -E '^[+-]' | grep -v -E '^(\+\+\+|---)' | grep -v -E '^[+-]\s*(--|$)' | head -200 > schema.diff || true
+          : > describe.txt
+          IFS=',' read -ra tables <<< "$DESCRIBE"
+          for t in "${tables[@]}"; do [ -n "$t" ] && $PGBIN/psql "$BRANCH_URI" -c "\d $t" >> describe.txt 2>&1; done
+          {
+            echo "### Migration dry run on a throwaway Neon branch: $REF ($(git rev-parse --short FETCH_HEAD))"
+            echo "Files taken from the branch:"; echo '```'; echo "$NEW_FILES"; echo '```'
+            echo '```'; grep -v -E 'SECURITY WARNING|sslmode|libpq|prepare for this change|trace-warnings|^\s*$|^- If you want|postgresql.org/docs' run.txt; echo '```'
+            echo "Schema diff (pg_dump --schema-only, before → after):"; echo '```diff'; if [ -s schema.diff ]; then cat schema.diff; else echo "(no change)"; fi; echo '```'
+            if [ -s describe.txt ]; then echo '```'; cat describe.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the branch
+        if: always() && steps.branch.outputs.id != ''
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          BRANCH_ID: ${{ steps.branch.outputs.id }}
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -X DELETE "$NEON_API/projects/$NEON_PROJECT_ID/branches/$BRANCH_ID" -H "Authorization: Bearer $NEON_API_KEY")
+          if [ "${code:0:1}" = "2" ]; then echo "הענף ${{ steps.branch.outputs.name }} נמחק"; else echo "::warning::מחיקת הענף החזירה $code — Neon ימחק אותו לבד בתוך שעתיים (expires_at); אפשר גם ידנית: ${{ steps.branch.outputs.name }}"; fi

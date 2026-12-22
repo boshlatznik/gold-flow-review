@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "product": "gold-flow-server",
+  "version": "0.9.5",
+  "urgency": "normal",
+  "urgencyReason": "",
+  "minHost": "0.1.0",
+  "keyId": "e7ca91f61f9bff9a",
+  "files": [
+    {
+      "path": "core.mjs",
+      "sha256": "682ce5e8063fcc48f12a7e8299240cada81da97a5836ee87dd60e57bfbd46ac9",
+      "size": 124
+    },
+    {
+      "path": "modules/masofon.mjs",
+      "sha256": "fd0c295c81ad5b0dee01bf8d385149cf6973623ddbf6b89ea5295dec010eca61",
+      "size": 6
+    }
+  ]
+}

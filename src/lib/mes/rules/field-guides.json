@@ -1,0 +1,626 @@
+{
+  "worker": {
+    "he": {
+      "name": "מדריך עובד תחנה",
+      "hint": "החתמה, התור, SETUP ועד המשטח, פחת, חומר, הפסקות וארוחה",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "לפני הכל: כניסה ושפה"
+        },
+        {
+          "id": "punch",
+          "title": "החתמת שעון וכניסה לאתר"
+        },
+        {
+          "id": "queue",
+          "title": "התור של המכונה"
+        },
+        {
+          "id": "station",
+          "title": "עבודה על פקע: מ־SETUP ועד סוף"
+        },
+        {
+          "id": "pallet",
+          "title": "משטח, שלט ומדבקות"
+        },
+        {
+          "id": "breaks",
+          "title": "הפסקת צהריים וסוף יום"
+        },
+        {
+          "id": "material",
+          "title": "בקשת חומר לתחנה"
+        },
+        {
+          "id": "meals",
+          "title": "הזמנת ארוחת צהריים"
+        },
+        {
+          "id": "qr",
+          "title": "מה מראה סריקת ה־QR"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    },
+    "en": {
+      "name": "Station worker guide",
+      "hint": "Clock-in, the queue, SETUP to pallet, waste, material, breaks and lunch",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "First: signing in and language"
+        },
+        {
+          "id": "punch",
+          "title": "Clocking in and signing in"
+        },
+        {
+          "id": "queue",
+          "title": "Your machine's queue"
+        },
+        {
+          "id": "station",
+          "title": "Working a job: from SETUP to the end"
+        },
+        {
+          "id": "pallet",
+          "title": "Pallet, sign and labels"
+        },
+        {
+          "id": "breaks",
+          "title": "Lunch break and end of day"
+        },
+        {
+          "id": "material",
+          "title": "Requesting material for the station"
+        },
+        {
+          "id": "meals",
+          "title": "Ordering lunch"
+        },
+        {
+          "id": "qr",
+          "title": "What the QR scan shows"
+        },
+        {
+          "id": "trouble",
+          "title": "When something doesn't work"
+        }
+      ]
+    },
+    "th": {
+      "name": "คู่มือพนักงานประจำสถานี",
+      "hint": "ลงเวลา คิวงาน SETUP จนถึงพาเลท ของเสีย วัสดุ การพัก และอาหาร",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "เริ่มต้น: เข้าสู่ระบบและภาษา"
+        },
+        {
+          "id": "punch",
+          "title": "ลงเวลาเข้างานและเข้าสู่ระบบ"
+        },
+        {
+          "id": "queue",
+          "title": "คิวงานของเครื่อง"
+        },
+        {
+          "id": "station",
+          "title": "ทำงาน: ตั้งแต่ SETUP จนจบ"
+        },
+        {
+          "id": "pallet",
+          "title": "พาเลท ป้าย และฉลาก"
+        },
+        {
+          "id": "breaks",
+          "title": "พักกลางวันและเลิกงาน"
+        },
+        {
+          "id": "material",
+          "title": "ขอวัสดุสำหรับสถานี"
+        },
+        {
+          "id": "meals",
+          "title": "สั่งอาหารกลางวัน"
+        },
+        {
+          "id": "qr",
+          "title": "การสแกน QR แสดงอะไร"
+        },
+        {
+          "id": "trouble",
+          "title": "เมื่อมีบางอย่างไม่ทำงาน"
+        }
+      ]
+    },
+    "hi": {
+      "name": "स्टेशन कर्मचारी गाइड",
+      "hint": "हाज़िरी, कतार, SETUP से पैलेट तक, कचरा, सामग्री, ब्रेक और खाना",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "सबसे पहले: साइन इन और भाषा"
+        },
+        {
+          "id": "punch",
+          "title": "हाज़िरी लगाना और साइन इन"
+        },
+        {
+          "id": "queue",
+          "title": "मशीन की कतार"
+        },
+        {
+          "id": "station",
+          "title": "जॉब पर काम: SETUP से अंत तक"
+        },
+        {
+          "id": "pallet",
+          "title": "पैलेट, साइन और लेबल"
+        },
+        {
+          "id": "breaks",
+          "title": "दोपहर का ब्रेक और दिन का अंत"
+        },
+        {
+          "id": "material",
+          "title": "स्टेशन के लिए सामग्री माँगना"
+        },
+        {
+          "id": "meals",
+          "title": "दोपहर का खाना ऑर्डर करना"
+        },
+        {
+          "id": "qr",
+          "title": "QR स्कैन क्या दिखाता है"
+        },
+        {
+          "id": "trouble",
+          "title": "जब कुछ काम न करे"
+        }
+      ]
+    }
+  },
+  "warehouse": {
+    "he": {
+      "name": "מדריך מחסן ומשלוחים",
+      "hint": "סריקת משטחים לתעודה, קרטונים, חתימה, העמסה למשאית וקבלת סחורה",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "לפני הכל: כניסה ושפה"
+        },
+        {
+          "id": "punch",
+          "title": "החתמת שעון וכניסה לאתר"
+        },
+        {
+          "id": "scan",
+          "title": "סריקת משטחים לתעודת משלוח"
+        },
+        {
+          "id": "cartons",
+          "title": "משלוח בקרטונים ולא במשטחים"
+        },
+        {
+          "id": "sign",
+          "title": "חתימה על תעודות בטלפון"
+        },
+        {
+          "id": "load",
+          "title": "העמסה למשאית"
+        },
+        {
+          "id": "receive",
+          "title": "קבלת סחורה מספקים"
+        },
+        {
+          "id": "qr",
+          "title": "מה מראה סריקת ה־QR"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    },
+    "en": {
+      "name": "Warehouse and shipping guide",
+      "hint": "Scanning pallets onto notes, cartons, signing, truck loading and receiving goods",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "First: signing in and language"
+        },
+        {
+          "id": "punch",
+          "title": "Clocking in and signing in"
+        },
+        {
+          "id": "scan",
+          "title": "Scanning pallets onto a delivery note"
+        },
+        {
+          "id": "cartons",
+          "title": "Shipping cartons, not pallets"
+        },
+        {
+          "id": "sign",
+          "title": "Signing notes on the phone"
+        },
+        {
+          "id": "load",
+          "title": "Loading the truck"
+        },
+        {
+          "id": "receive",
+          "title": "Receiving goods from suppliers"
+        },
+        {
+          "id": "qr",
+          "title": "What the QR scan shows"
+        },
+        {
+          "id": "trouble",
+          "title": "When something doesn't work"
+        }
+      ]
+    },
+    "th": {
+      "name": "คู่มือคลังสินค้าและการส่งของ",
+      "hint": "สแกนพาเลทเข้าใบส่งของ กล่อง การเซ็น การขึ้นรถ และการรับสินค้า",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "เริ่มต้น: เข้าสู่ระบบและภาษา"
+        },
+        {
+          "id": "punch",
+          "title": "ลงเวลาเข้างานและเข้าสู่ระบบ"
+        },
+        {
+          "id": "scan",
+          "title": "สแกนพาเลทเข้าใบส่งของ"
+        },
+        {
+          "id": "cartons",
+          "title": "ส่งเป็นกล่อง ไม่ใช่พาเลท"
+        },
+        {
+          "id": "sign",
+          "title": "เซ็นใบส่งของบนโทรศัพท์"
+        },
+        {
+          "id": "load",
+          "title": "ขึ้นของบนรถ"
+        },
+        {
+          "id": "receive",
+          "title": "รับสินค้าจากซัพพลายเออร์"
+        },
+        {
+          "id": "qr",
+          "title": "การสแกน QR แสดงอะไร"
+        },
+        {
+          "id": "trouble",
+          "title": "เมื่อมีบางอย่างไม่ทำงาน"
+        }
+      ]
+    },
+    "hi": {
+      "name": "गोदाम और शिपिंग गाइड",
+      "hint": "नोट के लिए पैलेट स्कैन, कार्टन, हस्ताक्षर, ट्रक लोडिंग और माल प्राप्ति",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "सबसे पहले: साइन इन और भाषा"
+        },
+        {
+          "id": "punch",
+          "title": "हाज़िरी लगाना और साइन इन"
+        },
+        {
+          "id": "scan",
+          "title": "डिलीवरी नोट के लिए पैलेट स्कैन"
+        },
+        {
+          "id": "cartons",
+          "title": "पैलेट नहीं, कार्टन भेजना"
+        },
+        {
+          "id": "sign",
+          "title": "फ़ोन पर नोट पर हस्ताक्षर"
+        },
+        {
+          "id": "load",
+          "title": "ट्रक लोड करना"
+        },
+        {
+          "id": "receive",
+          "title": "सप्लायर से माल प्राप्त करना"
+        },
+        {
+          "id": "qr",
+          "title": "QR स्कैन क्या दिखाता है"
+        },
+        {
+          "id": "trouble",
+          "title": "जब कुछ काम न करे"
+        }
+      ]
+    }
+  },
+  "punch": {
+    "he": {
+      "name": "מדריך החתמת שעון",
+      "hint": "רישום הטלפון והחתמת כניסה ויציאה",
+      "chapters": [
+        {
+          "id": "enroll",
+          "title": "רישום הטלפון (פעם אחת)"
+        },
+        {
+          "id": "punch",
+          "title": "החתמת שעון וכניסה לאתר"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    },
+    "en": {
+      "name": "Clocking-in guide",
+      "hint": "Registering your phone and clocking in and out",
+      "chapters": [
+        {
+          "id": "enroll",
+          "title": "Registering your phone (once)"
+        },
+        {
+          "id": "punch",
+          "title": "Clocking in and signing in"
+        },
+        {
+          "id": "trouble",
+          "title": "When something doesn't work"
+        }
+      ]
+    },
+    "th": {
+      "name": "คู่มือการลงเวลา",
+      "hint": "ลงทะเบียนโทรศัพท์และลงเวลาเข้า-ออก",
+      "chapters": [
+        {
+          "id": "enroll",
+          "title": "ลงทะเบียนโทรศัพท์ (ครั้งเดียว)"
+        },
+        {
+          "id": "punch",
+          "title": "ลงเวลาเข้างานและเข้าสู่ระบบ"
+        },
+        {
+          "id": "trouble",
+          "title": "เมื่อมีบางอย่างไม่ทำงาน"
+        }
+      ]
+    },
+    "hi": {
+      "name": "हाज़िरी गाइड",
+      "hint": "फ़ोन पंजीकरण और आने-जाने की हाज़िरी",
+      "chapters": [
+        {
+          "id": "enroll",
+          "title": "फ़ोन पंजीकरण (एक बार)"
+        },
+        {
+          "id": "punch",
+          "title": "हाज़िरी लगाना और साइन इन"
+        },
+        {
+          "id": "trouble",
+          "title": "जब कुछ काम न करे"
+        }
+      ]
+    }
+  },
+  "driver": {
+    "he": {
+      "name": "מדריך נהג",
+      "hint": "האפליקציה, הסידור של היום, טעינה, מסירה וחתימת לקוח",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "האפליקציה והחיבור"
+        },
+        {
+          "id": "day",
+          "title": "הסידור של היום"
+        },
+        {
+          "id": "load",
+          "title": "טעינה ותעודות"
+        },
+        {
+          "id": "deliver",
+          "title": "מסירה וחתימת הלקוח"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    },
+    "en": {
+      "name": "Driver guide",
+      "hint": "The app, today's route, loading, delivery and the customer's signature",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "The app and pairing"
+        },
+        {
+          "id": "day",
+          "title": "Today's route"
+        },
+        {
+          "id": "load",
+          "title": "Loading and notes"
+        },
+        {
+          "id": "deliver",
+          "title": "Delivery and the customer's signature"
+        },
+        {
+          "id": "trouble",
+          "title": "When something doesn't work"
+        }
+      ]
+    }
+  },
+  "supplier": {
+    "he": {
+      "name": "מדריך ספק חיצוני",
+      "hint": "התחנה שלכם, שלטים, החזרת משטחים וחתימה על תעודות",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "הכניסה שלכם"
+        },
+        {
+          "id": "station",
+          "title": "התחנה שלכם"
+        },
+        {
+          "id": "scan",
+          "title": "החזרת משטחים למפעל"
+        },
+        {
+          "id": "sign",
+          "title": "חתימה על התעודות שלכם"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    },
+    "en": {
+      "name": "Outside supplier guide",
+      "hint": "Your station, signs, sending pallets back and signing notes",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "Your access"
+        },
+        {
+          "id": "station",
+          "title": "Your station"
+        },
+        {
+          "id": "scan",
+          "title": "Sending pallets back to the plant"
+        },
+        {
+          "id": "sign",
+          "title": "Signing your notes"
+        },
+        {
+          "id": "trouble",
+          "title": "When something doesn't work"
+        }
+      ]
+    }
+  },
+  "agent": {
+    "he": {
+      "name": "מדריך סוכן שטח",
+      "hint": "תמחור מהטלפון, הצעות ודוחות חשבשבת של הלקוחות שלך",
+      "chapters": [
+        {
+          "id": "price",
+          "title": "תמחור מהטלפון בקישור שלך"
+        },
+        {
+          "id": "quote",
+          "title": "הצעות המחיר שלך באתר"
+        },
+        {
+          "id": "hash",
+          "title": "דוחות חשבשבת של הלקוחות שלך"
+        },
+        {
+          "id": "trouble",
+          "title": "כשמשהו לא עובד"
+        }
+      ]
+    }
+  },
+  "setup": {
+    "he": {
+      "name": "מדריך הקמת מפעל",
+      "hint": "פתיחת מפעל חדש: האשף שלב אחר שלב, השרת המקומי, ייבוא, מספור, צוות והשבוע הראשון",
+      "chapters": [
+        {
+          "id": "before",
+          "title": "לפני שמתחילים"
+        },
+        {
+          "id": "plant",
+          "title": "חשבון, מפעל, תחנות ושדות"
+        },
+        {
+          "id": "server",
+          "title": "השרת המקומי: GOLD FLOW Server"
+        },
+        {
+          "id": "data",
+          "title": "מדפסות, ייבוא, מסמכים ומספור"
+        },
+        {
+          "id": "team",
+          "title": "צוות, מודולים ופתיחה"
+        },
+        {
+          "id": "after",
+          "title": "השבוע הראשון"
+        }
+      ]
+    },
+    "en": {
+      "name": "Plant setup guide",
+      "hint": "Opening a new plant: the wizard step by step, the local server, import, numbering, team and the first week",
+      "chapters": [
+        {
+          "id": "before",
+          "title": "Before you start"
+        },
+        {
+          "id": "plant",
+          "title": "Account, plant, stations and fields"
+        },
+        {
+          "id": "server",
+          "title": "The local server: GOLD FLOW Server"
+        },
+        {
+          "id": "data",
+          "title": "Printers, import, documents and numbering"
+        },
+        {
+          "id": "team",
+          "title": "Team, modules and opening"
+        },
+        {
+          "id": "after",
+          "title": "The first week"
+        }
+      ]
+    }
+  }
+}

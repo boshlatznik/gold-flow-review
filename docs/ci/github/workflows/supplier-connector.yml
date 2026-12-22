@@ -1,0 +1,94 @@
+# תוכנית החיבור למדפסת של ספק: קובץ exe אחד. הבדיקה נכשלת אם הוא לא נבנה.
+name: Supplier connector
+
+# code review 13.12 (Windows minutes count double): a PR runs it once and main once more to publish; no more runs on every push to every
+# branch. The exe the workflow itself commits (connector-exe-<version>) does not start it again: it would only find "nothing to push"
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "public/supplier-connector/**"
+      - ".github/workflows/supplier-connector.yml"
+      - "!public/supplier-connector/GoldFlowConnector.exe"
+  push:
+    branches: [main]
+    paths:
+      - "public/supplier-connector/**"
+      - ".github/workflows/supplier-connector.yml"
+      - "!public/supplier-connector/GoldFlowConnector.exe"
+
+permissions:
+  contents: read
+
+# Suppliers' PCs run the exe itself (no self-update), so a new connector version reaches them only through a new
+# public/supplier-connector/GoldFlowConnector.exe. On main, when the built exe's version differs from the committed one, the job
+# pushes the built exe to the branch connector-exe-<version>; a session opens the PR from it (agent change: the owner's yes, agent-approved).
+
+# Windows minutes cost double: a newer push to the same branch cancels the older run (never main)
+concurrency:
+  group: supplier-connector-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Self-test the script
+        shell: powershell
+        run: powershell -NoProfile -STA -ExecutionPolicy Bypass -File public/supplier-connector/gold-flow-connector.ps1 -SelfTest
+      - name: Build the single installer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Install-Module ps2exe -Scope CurrentUser -Force -AllowClobber
+          Import-Module ps2exe -Force
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $args = @{
+            inputFile = "public/supplier-connector/gold-flow-connector.ps1"
+            outputFile = "dist/GoldFlowConnector.exe"
+            noConsole = $true
+            sta = $true
+            title = "GOLD FLOW"
+            description = "GOLD FLOW supplier printer"
+            product = "GOLD FLOW"
+            version = ([regex]::Match((Get-Content public/supplier-connector/gold-flow-connector.ps1 -Raw), '(?m)^\$Version = "([^"]+)"').Groups[1].Value + ".0")
+          }
+          if (Get-Command Invoke-ps2exe -ErrorAction SilentlyContinue) {
+            Invoke-ps2exe @args
+          } else {
+            ps2exe @args
+          }
+          $exe = Get-Item dist/GoldFlowConnector.exe
+          if ($exe.Length -lt 20000) { throw "installer is too small ($($exe.Length) bytes)" }
+          Write-Host "built $($exe.FullName) $($exe.Length) bytes"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoldFlowConnector
+          path: dist/GoldFlowConnector.exe
+          retention-days: 14
+      - name: On main, push a new exe to a branch when its version changed
+        if: github.ref == 'refs/heads/main'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $built = (Get-Item dist/GoldFlowConnector.exe).VersionInfo.FileVersion
+          $committed = (Get-Item public/supplier-connector/GoldFlowConnector.exe).VersionInfo.FileVersion
+          Write-Host "built $built, committed '$committed'"
+          if ($built -eq $committed) { Write-Host "the committed exe is this version: nothing to push"; exit 0 }
+          $version = $built -replace '\.0$', ''
+          $branch = "connector-exe-$version"
+          git ls-remote --exit-code --heads origin $branch | Out-Null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$branch already exists: nothing to push"; exit 0 }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git checkout -b $branch
+          Copy-Item dist/GoldFlowConnector.exe public/supplier-connector/GoldFlowConnector.exe -Force
+          git add public/supplier-connector/GoldFlowConnector.exe
+          git commit -m "GoldFlowConnector.exe $version, built by supplier-connector.yml from $env:GITHUB_SHA"
+          git push origin $branch
+          if ($LASTEXITCODE -ne 0) { throw "push failed ($LASTEXITCODE)" }
+          Write-Host "pushed $branch"

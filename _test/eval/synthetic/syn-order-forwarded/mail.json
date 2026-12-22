@@ -1,0 +1,6 @@
+{
+  "from": "user18@example.com",
+  "fromName": "Office",
+  "subject": "FW: הזמנה PO-90002",
+  "body": "From: Dana <dana@acme-pack.example>\nSubject: הזמנה PO-90002\n\nהזמנה מספר PO-90002\nמק\"ט BOX-2 כמות 1500"
+}

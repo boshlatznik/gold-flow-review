@@ -1,0 +1,121 @@
+# קריאה בלבד מהמסד החי: שאילתה שנבדקה וקיימת בקובץ ב־scripts/db-read/ (הבעלים 29.11.2026: "כלי קבוען").
+# מי מפעיל: ה־CTO, אחרי שקרא את קובץ השאילתה בענף: Actions → Read production database → Run workflow, על main.
+#   query: שם הקובץ בלי נתיב ובלי סיומת (^[a-z0-9][a-z0-9-]{1,60}$). אין שדה של SQL חופשי: כל שאילתה על הנתונים החיים הייתה קודם בענף שאפשר לקרוא.
+#   ref: הענף שבו קובץ השאילתה (ברירת מחדל main). רק קובץ השאילתה נלקח משם; הקוד שמריץ (scripts/db-read.mjs) תמיד מ־main.
+#   max_rows: ברירת מחדל 200, תקרה קשיחה 2000 (הרצה מחילה אותה בעצמה).
+# הגנות: scripts/db-read.mjs (משפט אחד שהוא select / with, טרנזקציה לקריאה בלבד שנגמרת ב־rollback, זמני קצבה, עמודות סודיות נדחות).
+# סוד: DATABASE_URL_READONLY (תפקיד לקריאה בלבד ב־Neon) כשהוא קיים, אחרת אותו סוד של הגירה (DATABASE_URL_BACKUP). הסיכום אומר מי מהם.
+# התוצאה: טבלה בסיכום הריצה + CSV כתוצר ליום אחד. הלוג מדפיס רק שם, מספר שורות וזמנים.
+name: Read production database
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "שם קובץ השאילתה ב־scripts/db-read/ (בלי נתיב ובלי .sql)"
+        required: true
+        type: string
+      ref:
+        description: "הענף שבו קובץ השאילתה"
+        required: true
+        default: main
+        type: string
+      max_rows:
+        description: "מספר שורות מרבי (ברירת מחדל 200, תקרה 2000)"
+        required: false
+        default: "200"
+        type: string
+      print:
+        description: "גם להדפיס את טבלת הסיכום ללוג (ה־CTO קורא לוגים דרך ה־API; סיכום ותוצרים לא נגישים לו). אותה חשיפה כמו הסיכום"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-read
+  cancel-in-progress: false
+
+# Where jobs run (the owner 14.12.2026, stage 2): runs-on follows CI_RUNS_ON (GitHub-hosted while unset; GOLD SERVER's runner when the site
+# moves it there). This workflow uses secrets, so it may never get a pull_request / push trigger (scripts/ci-runner-routing.mjs).
+jobs:
+  read:
+    # גרסת ה־workflow והקוד המריץ באים רק מ־main: ענף לא יכול להחליף את ההגנות ולהריץ אותן על המסד החי
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    steps:
+      - name: Inputs are valid (no input is ever put into a command; all go through env)
+        env:
+          QUERY: ${{ inputs.query }}
+          REF: ${{ inputs.ref }}
+          MAX_ROWS: ${{ inputs.max_rows }}
+          RO: ${{ secrets.DATABASE_URL_READONLY }}
+          FALLBACK: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          [[ "$QUERY" =~ ^[a-z0-9][a-z0-9-]{1,60}$ ]] || { echo "::error::bad query name"; exit 1; }
+          [[ "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ ]] || { echo "::error::bad ref"; exit 1; }
+          [[ "$MAX_ROWS" =~ ^[0-9]{1,6}$ ]] && [ "$MAX_ROWS" -ge 1 ] || { echo "::error::max_rows must be a whole number from 1 (the cap is 2000)"; exit 1; }
+          if [ -z "$RO" ] && [ -z "$FALLBACK" ]; then echo "::error::no DATABASE_URL_READONLY and no DATABASE_URL_BACKUP"; exit 1; fi
+
+      # הקוד המריץ: main (ה־sha של ההפעלה)
+      - uses: actions/checkout@v4
+
+      # קובץ השאילתה בלבד, מה־ref
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: query-src
+          sparse-checkout: scripts/db-read
+          sparse-checkout-cone-mode: true
+
+      - name: Take the query file
+        env:
+          QUERY: ${{ inputs.query }}
+          REF: ${{ inputs.ref }}
+        run: |
+          src="query-src/scripts/db-read/${QUERY}.sql"
+          [ -f "$src" ] && [ ! -L "$src" ] || { echo "::error::scripts/db-read/${QUERY}.sql does not exist in ${REF}"; exit 1; }
+          cp "$src" "scripts/db-read/${QUERY}.sql"
+          echo "query ${QUERY} from ${REF} @ $(git -C query-src rev-parse --short HEAD)"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pg only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "pg@$pgv"
+
+      - name: Run (read only)
+        env:
+          QUERY: ${{ inputs.query }}
+          MAX_ROWS: ${{ inputs.max_rows }}
+          DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: node scripts/db-read.mjs "$QUERY" "$MAX_ROWS"
+
+      - name: Print the summary to the log (only when asked)
+        if: ${{ always() && inputs.print }}
+        run: if [ -f out/summary.md ]; then cat out/summary.md; fi
+
+      - name: Job summary
+        if: always()
+        env:
+          QUERY: ${{ inputs.query }}
+          REF: ${{ inputs.ref }}
+        run: |
+          {
+            echo "### Read production database: ${QUERY} (ref ${REF})"
+            if [ -f out/summary.md ]; then cat out/summary.md; else echo "_no result: the query was refused or failed, see the log_"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-read-${{ github.run_id }}
+          path: out/result.csv
+          retention-days: 1
+          if-no-files-found: ignore

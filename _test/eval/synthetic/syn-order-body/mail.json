@@ -1,0 +1,6 @@
+{
+  "from": "dana@acme-pack.example",
+  "fromName": "Dana",
+  "subject": "הזמנה PO-90001",
+  "body": "שלום,\nהזמנה מספר PO-90001\nמק\"ט BOX-1 כמות 3000\nתודה, דנה"
+}

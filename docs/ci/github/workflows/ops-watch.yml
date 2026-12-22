@@ -1,0 +1,41 @@
+# OPS-WATCH (הבעלים 30.11.2026: "מנגנון אחד זול ויעיל שדואג שהכול רץ ושום דבר לא נופל"): בלי AI ובלי עלות. scripts/ops-watch.mjs, קריאה בלבד.
+# בודק: ci ו־Deployment checks האחרונים ב־main, שהאתר ו־/api/health עונים, גילאי הדופקים ש־/api/health מדווח (מייל, סוכן הדפסה, סוכן חשבשבת),
+# ו־PR פתוח עם ci / checks אדום יותר מיום. Issue אחד עם התווית ops-alert לכל בעיה: מתעדכן במקום, ונסגר כשהבדיקה ירוקה.
+# מהביקורת 10.12: כל ריצה מדווחת לאתר (/api/control/incident, CRON_SECRET) דופק והתראות — משם וואטסאפ להבעלים, פעם אחת לכל בעיה.
+# תדירות (UTC; ישראל = UTC+2/+3): כל 30 דקות בין 03:00 ל־17:59 (≈05:00–20:00), פעם בשעה בשאר הזמן.
+name: Ops watch
+
+on:
+  schedule:
+    - cron: "*/30 3-17 * * *"
+    - cron: "0 0-2,18-23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+  # רשימת ה־PR הפתוחים (קריאה בלבד)
+  pull-requests: read
+
+concurrency:
+  group: ops-watch
+  cancel-in-progress: false
+
+# Where jobs run (the owner 14.12.2026, stage 2): runs-on follows CI_RUNS_ON (GitHub-hosted while unset; GOLD SERVER's runner when the site
+# moves it there). This workflow uses secrets, so it may never get a pull_request / push trigger (scripts/ci-runner-routing.mjs).
+jobs:
+  watch:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Watch
+        run: node scripts/ops-watch.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # the site's incident pipeline (/api/control/incident): heartbeat + alerts to the owner's WhatsApp. The same value as CRON_SECRET in Vercel
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

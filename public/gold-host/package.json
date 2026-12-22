@@ -1,0 +1,11 @@
+{
+  "name": "gold-flow-host",
+  "version": "1.3.1",
+  "private": true,
+  "description": "GOLD FLOW host (public/gold-host): one program for every plant server, modules by profile. Installed with npm ci --legacy-peer-deps --ignore-scripts.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14"
+  }
+}

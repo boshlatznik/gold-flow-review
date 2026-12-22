@@ -1,0 +1,225 @@
+# שחזור גיבוי לעותק נפרד (משתמש, 19.10.2026: "שחזור בלחיצת כפתור אחת על כל אחד מהגיבויים — אישור נוסף עם סיסמה";
+# נבחרה הדרך הבטוחה — האתר החי לא נוגע). מופעל מהאתר (ניהול ← גיבוי ← שחזור, אחרי סיסמת השחזור), או ידנית כאן.
+#   1. מורידים את הגיבוי שנבחר ובודקים שהוא נפתח
+#   2. יוצרים ב־Neon ענף חדש restore-<לילה>-<שעה> (העתק לצד המסד החי) — ובודקים שהכתובת שלו שונה מהמסד החי
+#   3. בענף בלבד, בטרנזקציה אחת: מוחקים את מה שהאתר יצר (scripts/backup/wipe-public.sql) ובונים מחדש מהגיבוי;
+#      ואז המיגרציות, כדי שהמבנה יתאים לקוד הנוכחי
+#   4. רושמים ב־GOLD FLOW (backup_restores): הענף, קישור אליו ב־Neon, וכמה הזמנות יש בו — גם כשנכשל
+# המעבר של האתר למסד המשוחזר — צעד שני, ידני, ב־Neon: הענף הראשי ← Restore ← מהענף הזה (Neon שומר את המצב הקודם).
+# סודות (מגדירים ב־GitHub, לא בקוד): NEON_API_KEY, NEON_PROJECT_ID, DATABASE_URL_BACKUP (רק לרישום התוצאה).
+# בדיקה שבועית (סקירת העמידות 10.12, #13): כל יום ראשון בבוקר הגיבוי האחרון משוחזר לענף זמני (verify_only) — שנפתח, שנבנה, שיש בו
+# הזמנות — והענף נמחק. ריצה שנכשלה פותחת issue אחד עם ops-alert + workflow-alert (ops-watch מתריע ממנו לטלפון); ריצה ירוקה סוגרת אותו.
+name: Restore backup
+
+on:
+  schedule:
+    # יום ראשון 02:15 UTC (04:15 / 05:15 בישראל), אחרי הגיבוי של מוצאי שבת
+    - cron: "15 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      backup_run:
+        description: "מספר הריצה של הגיבוי ב־GitHub (מהקישור בדף הגיבוי). ריק — הגיבוי האחרון"
+        required: false
+        default: ""
+      day:
+        description: "הלילה של הגיבוי, YYYY-MM-DD. ריק — הגיבוי האחרון"
+        required: false
+        default: ""
+      restore_id:
+        description: "מזהה השחזור באתר"
+        required: false
+        default: ""
+      requested_by:
+        description: "מי ביקש"
+        required: false
+        default: ""
+      verify_only:
+        description: "בדיקה בלבד: הענף נמחק בסוף, ושום דבר לא נרשם באתר (ריצה רגילה — הענף נשאר, כדי לעבור אליו ב־Neon)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  # issue אחד לבדיקה שנכשלה (scripts/workflow-alert.mjs)
+  issues: write
+
+concurrency:
+  group: restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PGBIN: /usr/lib/postgresql/18/bin
+    steps:
+      # קודם הקוד: גם כשקלט או סוד חסרים, צעד ההתראה בסוף צריך את scripts/workflow-alert.mjs
+      - uses: actions/checkout@v4
+
+      - name: Which backup, and secrets
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.backup_run }}
+          DAY: ${{ inputs.day }}
+          # התזמון השבועי תמיד בדיקה בלבד: הענף נמחק בסוף ושום דבר לא נרשם באתר
+          VERIFY: ${{ github.event_name == 'schedule' || inputs.verify_only }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+        run: |
+          # בלי מספר ריצה ותאריך (התזמון השבועי, או הפעלה ידנית ריקה): הגיבוי האחרון שעוד שמור ב־GitHub
+          if [ -z "$RUN" ] && [ -z "$DAY" ]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false and (.name | startswith("gold-flow-backup-")))] | sort_by(.created_at) | last | if . == null then "" else "\(.workflow_run.id) \(.name)" end')
+            [ -n "$latest" ] || { echo "::error::אין גיבוי שמור ב־GitHub לבדיקה"; exit 1; }
+            RUN=${latest%% *}; DAY=${latest##*gold-flow-backup-}
+            echo "הגיבוי האחרון: הלילה $DAY, ריצה $RUN"
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::מספר ריצה לא תקין"; exit 1; }
+          [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::תאריך לא תקין"; exit 1; }
+          [ -n "$NEON_API_KEY" ] || { echo "::error::חסר הסוד NEON_API_KEY (GitHub → Settings → Secrets → Actions)"; exit 1; }
+          [ -n "$NEON_PROJECT_ID" ] || { echo "::error::חסר הסוד NEON_PROJECT_ID"; exit 1; }
+          { echo "run=$RUN"; echo "day=$DAY"; echo "verify=$VERIFY"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: PostgreSQL client 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Migration runner
+        run: |
+          pg=$(node -p "require('./package.json').dependencies.pg")
+          mkdir -p /tmp/mig && cp -r scripts migrations /tmp/mig/
+          (cd /tmp/mig && npm init -y >/dev/null && npm install --silent "pg@$pg")
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: gold-flow-backup-${{ steps.pick.outputs.day }}
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
+          path: restore
+
+      - name: The backup opens
+        run: |
+          test -s restore/db.dump || { echo "::error::אין db.dump בגיבוי"; exit 1; }
+          $PGBIN/pg_restore --list restore/db.dump > restore/contents.txt
+          for t in orders work_orders dies; do grep -q "TABLE DATA public $t " restore/contents.txt || { echo "::error::הטבלה $t חסרה בגיבוי"; exit 1; }; done
+          # בלי סכמת public והרחבות: הן נשארות כמו שהן (ב־Neon אין הרשאה למחוק אותן, וזה לא נחוץ)
+          grep -vE ' SCHEMA - public | COMMENT - SCHEMA public | EXTENSION - | COMMENT - EXTENSION ' restore/contents.txt > restore/list.txt
+          # הגיבוי כ־SQL, כדי שהמחיקה והבנייה ירוצו בטרנזקציה אחת של psql
+          $PGBIN/pg_restore --no-owner --no-acl -L restore/list.txt -f restore/restore.sql restore/db.dump
+
+      - name: A new Neon branch next to the live database
+        id: branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          LIVE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          DAY: ${{ steps.pick.outputs.day }}
+        run: |
+          name="restore-$DAY-$(TZ=Asia/Jerusalem date +%H%M)"
+          out=$(curl -sS -w "\n%{http_code}" -X POST "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches" \
+            -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
+            -d "{\"branch\":{\"name\":\"$name\"},\"endpoints\":[{\"type\":\"read_write\"}]}")
+          code=$(echo "$out" | tail -n1)
+          res=$(echo "$out" | sed '$d')
+          if [ "${code:0:1}" != "2" ]; then
+            msg=$(echo "$res" | jq -r '.message // empty' 2>/dev/null)
+            case "$code" in
+              401) why="מפתח Neon לא תקף (NEON_API_KEY) — ליצור מפתח חדש ולשמור אותו שוב" ;;
+              404) why="הפרויקט לא נמצא (NEON_PROJECT_ID), או שלמפתח אין גישה אליו" ;;
+              *) why="Neon החזיר שגיאה $code" ;;
+            esac
+            echo "::error::$why${msg:+ — $msg}"; exit 1
+          fi
+          id=$(echo "$res" | jq -r '.branch.id')
+          uri=$(echo "$res" | jq -r '.connection_uris[0].connection_uri')
+          [ -n "$id" ] && [ "$id" != "null" ] && [ -n "$uri" ] && [ "$uri" != "null" ] || { echo "::error::Neon לא יצר ענף"; exit 1; }
+          echo "::add-mask::$uri"
+          # שמירה: הכתובת של הענף חייבת להיות שונה מהמסד החי — אחרת עוצרים לפני כל מחיקה
+          host() { echo "$1" | sed -E 's#^[a-z]+://[^@]*@([^/:?]+).*#\1#' | sed -E 's/-pooler//'; }
+          if [ -n "$LIVE_URL" ] && [ "$(host "$uri")" = "$(host "$LIVE_URL")" ]; then echo "::error::כתובת הענף זהה למסד החי — עוצר"; exit 1; fi
+          echo "BRANCH_URI=$uri" >> "$GITHUB_ENV"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "url=https://console.neon.tech/app/projects/$NEON_PROJECT_ID/branches/$id" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          # הענף מוכן כשהוא עונה (עד 3 דקות)
+          for i in $(seq 1 36); do $PGBIN/psql "$uri" -Atqc "select 1" >/dev/null 2>&1 && break; sleep 5; done
+          $PGBIN/psql "$uri" -Atqc "select 1" >/dev/null
+
+      - name: Restore into the new branch
+        run: |
+          $PGBIN/psql "$BRANCH_URI" -q -v ON_ERROR_STOP=1 --single-transaction -f scripts/backup/wipe-public.sql -f restore/restore.sql > /dev/null
+          DATABASE_URL="$BRANCH_URI" node /tmp/mig/scripts/migrate.mjs
+          orders=$($PGBIN/psql "$BRANCH_URI" -Atc "select count(*) from orders")
+          echo "ORDERS=$orders" >> "$GITHUB_ENV"
+          # עותק בלי הזמנות אינו שחזור: נכשל (גם בבדיקה השבועית)
+          [ "${orders:-0}" -gt 0 ] || { echo "::error::בעותק המשוחזר אין הזמנות"; exit 1; }
+          echo "### השחזור נבנה: $orders הזמנות" >> "$GITHUB_STEP_SUMMARY"
+
+      # בדיקה בלבד (verify_only): לא נרשם באתר — הריצה לא משנה דבר במסד החי
+      - name: Record in GOLD FLOW
+        if: always() && steps.pick.outputs.verify != 'true' && github.event_name != 'schedule'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          STATUS: ${{ job.status == 'success' && 'ready' || 'failed' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESTORE_ID: ${{ inputs.restore_id }}
+          DAY: ${{ steps.pick.outputs.day }}
+          BACKUP_RUN: ${{ steps.pick.outputs.run }}
+          BY: ${{ inputs.requested_by }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          BRANCH_URL: ${{ steps.branch.outputs.url }}
+        run: |
+          psql=$PGBIN/psql
+          if [ -z "$DATABASE_URL" ] || [ ! -x "$psql" ]; then echo "לא נרשם (אין חיבור למסד)"; exit 0; fi
+          id="${RESTORE_ID:-gh-$GITHUB_RUN_ID}"
+          id="${id//[^A-Za-z0-9_-]/}"
+          by="${BY//\'/}"
+          "$psql" "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "
+            insert into backup_restores (id, day, backup_run_id, requested_by, status, branch_name, branch_url, run_url, note)
+            values ('$id', '$DAY', '$BACKUP_RUN', '$by', '$STATUS', '$BRANCH', '$BRANCH_URL', '$RUN_URL', '${ORDERS:-}')
+            on conflict (id) do update set status = excluded.status, branch_name = excluded.branch_name, branch_url = excluded.branch_url,
+              run_url = excluded.run_url, note = excluded.note" \
+            || echo "::warning::הרישום ב־GOLD FLOW נכשל"
+
+      # בדיקה בלבד (CTO 25.11): הענף שהריצה הזו יצרה נמחק בסוף, גם כשנכשלה. רק הענף שלה, לפי המזהה שהיא קיבלה מ־Neon; ריצה רגילה משאירה אותו
+      - name: Delete the branch (verify only)
+        if: always() && steps.pick.outputs.verify == 'true' && steps.branch.outputs.id != ''
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          BRANCH_ID: ${{ steps.branch.outputs.id }}
+        run: |
+          [[ "$BRANCH_ID" =~ ^br-[a-z0-9-]+$ ]] || { echo "::error::מזהה ענף לא צפוי: $BRANCH_ID"; exit 1; }
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -X DELETE "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$BRANCH_ID" -H "Authorization: Bearer $NEON_API_KEY")
+          if [ "${code:0:1}" != "2" ]; then echo "::error::Neon החזיר $code במחיקת הענף $BRANCH_ID — למחוק ידנית"; exit 1; fi
+          echo "### הענף $BRANCH_ID נמחק (בדיקה בלבד)" >> "$GITHUB_STEP_SUMMARY"
+
+      # ops-alert (סקירה 10.12 #13): שחזור או בדיקה שנכשלו פותחים issue אחד (או מגיבים על הפתוח); ops-watch מתריע ממנו לטלפון
+      - name: Alert on failure
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DAY: ${{ steps.pick.outputs.day }}
+          KIND: ${{ github.event_name == 'schedule' && 'the weekly restore check' || 'a restore' }}
+        run: |
+          node scripts/workflow-alert.mjs open "workflow failed: Restore backup" "$KIND of the backup of night ${DAY:-unknown} failed. Run: $RUN_URL"
+
+      - name: Clear the alert
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DAY: ${{ steps.pick.outputs.day }}
+        run: |
+          node scripts/workflow-alert.mjs close "workflow failed: Restore backup" "Green again: the backup of night $DAY restored with $ORDERS orders. Run: $RUN_URL"

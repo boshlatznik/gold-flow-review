@@ -1,0 +1,828 @@
+@import "tailwindcss";
+
+@theme {
+  /* GOLD FLOW — שפה קלה ונקייה: משטח לבן אחד על רקע אפור בהיר, קווים דקים, נייבי למבנה, זהב רק לפעולה העיקרית */
+  --font-sans: "Heebo", "DejaVu Sans", "FreeSans", ui-sans-serif, sans-serif;
+  --color-title: #0f1b2d;
+  --color-ink: #344054;
+  --color-header: #14233a;
+  /* זהב: מילוי לפעולה העיקרית (טקסט כהה עליו); action-ink — זהב כהה לקישורים וטקסט על לבן */
+  --color-action: #d9ad4b;
+  --color-action-deep: #c79a37;
+  --color-action-ink: #8a6716;
+  --color-action-tint: #fbf5e6;
+  --color-paper: #f7f8fa;
+  --color-card: #ffffff;
+  --color-line: #e9ecf1;
+  --color-muted: #667085;
+  --color-setup: #fbefd0;
+  --color-run: #e8f5ee;
+  --color-run-ink: #1b7a4b;
+  --color-wait: #f1f3f7;
+  --color-hold: #fdeeee;
+  --color-hold-ink: #b4372b;
+  /* מצב פקע בגאנט: בזמן = run, בסיכון = risk, באיחור = late, לא שוחרר = wait */
+  --color-risk: #fdf4e2;
+  --color-risk-ink: #93650c;
+  --color-late: #fdeeee;
+  --color-late-ink: #b42318;
+  /* מסגרת הניהול במחשב (בעלים + Grok, 25.10.2026): השוליים, הטקסט, ופליז — רק לנקודה, לסימון דחוף ולפתיחת הזמנה.
+     החול הובהר שלוש פעמים (בעלים 25.10: #e7e2d8 → #eeeae3 → #f2efe9 → "עוד קצת"). sand-soft — החיפוש למעלה: אותו גוון
+     בטון בהיר יותר; sand-line — הקו שלו */
+  --color-sand: #f5f3ef;
+  --color-sand-soft: #fcfbf8;
+  --color-sand-line: #e8e4db;
+  --color-stone: #1c1917;
+  --color-brass: #b08a4e;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  /*
+   * עברית ואנגלית באותו תא: כיוון הסדר לפי התוכן של התא עצמו (שם שמתחיל באנגלית — משמאל לימין), היישור כמו בדף.
+   * בלי זה מספר שבא אחרי אנגלית נצמד אליה וקופץ לקצה ("COMB/0015 · DGLW6583 · 3 תאריכים" הוצג עם ה־3 בסוף)
+   */
+  td,
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  textarea,
+  .bidi-auto {
+    unicode-bidi: plaintext;
+    text-align: match-parent;
+  }
+  /* היישור לפי כיוון הדף, לא לפי התוכן — אחרת תא או שדה עם מספרים / אנגלית בלבד (5,000 · "5. UV" · 295) נצמד לשמאל
+     בדף עברי (משתמש, 18.10.2026: "הטבלה לא עומדת במקום"; בעלים 2.11.2026: "כל הטקסטים צריכים להיות מיושרים לימין").
+     שדה שקבע לעצמו dir (כתובת, קוד) נשאר כמו שהוא. מחלקות כמו text-center גוברות */
+  :where([dir="rtl"]) td,
+  :where([dir="rtl"]) .bidi-auto,
+  :where([dir="rtl"]) input:not([type], [dir]),
+  :where([dir="rtl"]) input[type="text"]:not([dir]),
+  :where([dir="rtl"]) input[type="search"]:not([dir]),
+  :where([dir="rtl"]) textarea:not([dir]) {
+    text-align: right;
+  }
+  :where([dir="ltr"]) td,
+  :where([dir="ltr"]) .bidi-auto,
+  :where([dir="ltr"]) input:not([type], [dir]),
+  :where([dir="ltr"]) input[type="text"]:not([dir]),
+  :where([dir="ltr"]) input[type="search"]:not([dir]),
+  :where([dir="ltr"]) textarea:not([dir]) {
+    text-align: left;
+  }
+  /* סיסמה של משתמש אחר (עובד / מנהל שהמנהל קובע): שדה טקסט עם נקודות — לא שדה סיסמה, כדי ש־Chrome לא יציע את הסיסמה
+     השמורה של הכניסה ולא ישמור אותה כסיסמה של המנהל (בעלים 1.11) */
+  .masked-text {
+    -webkit-text-security: disc;
+  }
+
+  /* מקום לפס הגלילה מההתחלה: כשהמסך נטען ונהיה ארוך מהחלון, הפס לא דוחף את כל הדף הצידה (קפיצת תצוגה, CLS) */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* רשת ביטחון לטלפון (15.10.2026): הדף לא נמתח הצידה בגלל רכיב אחד רחב מדי — טבלה רחבה גוללת בתוך עצמה */
+  body {
+    overflow-x: clip;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  table thead tr {
+    background: #f5f6f9;
+    color: var(--color-muted);
+  }
+
+  table thead th {
+    font-weight: 600;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-title);
+  }
+
+  ::selection {
+    background: var(--color-action-tint);
+  }
+}
+
+/*
+ * חלון מעל המסך (רקע כהה, fixed inset-0, החלון באמצע): כשהמקלדת פתוחה בטאבלט נשאר מעליה מעט גובה. חלון גבוה ממנו
+ * לא נחתך — הרקע נגלל, וההתחלה של החלון נשארת למעלה (safe center: באמצע רק כשיש מקום). בעלים 26.10: "המסך נראה חתוך".
+ */
+.fixed.inset-0.place-items-center {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  place-items: safe center;
+}
+
+/*
+ * סליידר לאצבע ("ממתי בעבודה", בעלים 4.11.2026): הסמן של הדפדפן קטן מדי לטלפון. שטח מגע בגובה שדה וסמן גדול.
+ * הפס זהב מהסמן עד הקצה של עכשיו, הזמן שמדווח: --since-back כמה מהפס, --since-to לאיזה צד (בעברית עכשיו משמאל: "to right").
+ */
+.finger-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.finger-range:focus-visible {
+  outline: 2px solid var(--color-action-deep);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.finger-range::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(var(--since-to), var(--color-action) var(--since-back), #d5dae3 var(--since-back));
+}
+.finger-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -12px;
+  border-radius: 50%;
+  border: 3px solid var(--color-card);
+  background: var(--color-action-deep);
+  box-shadow: 0 1px 4px rgb(15 27 45 / 0.45);
+}
+.finger-range::-moz-range-track {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(var(--since-to), var(--color-action) var(--since-back), #d5dae3 var(--since-back));
+}
+.finger-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--color-card);
+  background: var(--color-action-deep);
+  box-shadow: 0 1px 4px rgb(15 27 45 / 0.45);
+}
+
+@page a4-sheet {
+  size: A4;
+  margin: 0;
+}
+
+/* עותק למסך מול עותקים להדפסה (תעודת משלוח: על המסך "מקור" אחד, בהדפסה מקור + העתק) */
+.print-only {
+  display: none;
+}
+
+@media print {
+  /* רק מה שמסומן no-print. קודם הוסתר כל <header>, וזה העלים את הלוגו בתעודת משלוח ובהצעת מחיר,
+     את כותרת ה־C.O.C, את כותרת תווית המיכל ואת מספר הפקע בגיליון העבודה.
+     הכותרת והתחתית של האפליקציה (Shell) כבר מסומנות no-print. */
+  .no-print,
+  .screen-only {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* תעודת משלוח: דף A4 מלא בלי שוליים של הדפדפן, כך שכל מ״מ בתעודה הוא מ״מ על הנייר.
+     העותקים יושבים בפינת הדף, בלי הריפוד של מסגרת המסך. */
+  .print-only,
+  .coc-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    display: block !important;
+    gap: 0 !important;
+  }
+
+  .delivery-copy,
+  .coc-copy {
+    page: a4-sheet;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+  }
+
+  .delivery-copy + .delivery-copy,
+  .coc-copy + .coc-copy {
+    break-before: page;
+  }
+
+  .delivery-sheet,
+  .coc-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+
+  /* הדפסת C.O.C: רק דפי ההתאמה. הדפסת תעודה (או Ctrl+P): רק המקור וההעתק. */
+  body[data-print="coc"] .print-only,
+  body:not([data-print="coc"]) .coc-print {
+    display: none !important;
+  }
+
+  img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  /* מסגרת האפליקציה לא מחזיקה גובה מסך: רק המסמך מודפס, בלי דף נוסף אחריו */
+  html,
+  body {
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .shell {
+    min-height: 0 !important;
+  }
+
+  /* דף C.O.C: בלי מעבר עמוד לפני הדף — בין דפים מפרידים .coc-copy + .coc-copy (העמוד בלי שוליים: printCoc ב־ship.$id) */
+  .coc-sheet {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .station-screen {
+    display: none !important;
+  }
+
+  .pallet-print {
+    position: static !important;
+    display: block !important;
+  }
+
+  .sticker-holder {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .pallet-ticket + .pallet-ticket {
+    break-before: page;
+  }
+
+  /* תוויות מיכל: כל תווית דף משלה, 120×62 מ״מ, צמודה לפינה (בלי הריפוד של חלון התצוגה) */
+  .box-sheet {
+    display: block !important;
+    gap: 0 !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .box-label {
+    page: ql-box;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .box-label + .box-label {
+    break-before: page;
+  }
+
+  .quote-print {
+    position: static !important;
+    overflow: visible !important;
+    background: white !important;
+    padding: 0 !important;
+  }
+
+  /* דף A4 אחד בלי שולי המדפסת (בעלים 12.11: "דף A4 לא נכנס כמו שצריך!"): המכתב בגובה 297 מ״מ בדיוק,
+     ובשולי ברירת המחדל של הדפדפן הבאנר התחתון גלש לדף שני. כמו תעודת משלוח ו־C.O.C */
+  .quote-sheet {
+    page: a4-sheet;
+    max-width: none !important;
+    box-shadow: none !important;
+    height: 297mm;
+    min-height: 0 !important;
+    overflow: hidden;
+  }
+}
+
+/* תווית מיכל: Brother QL-800/820, גליל רציף 62 מ״מ, תווית לרוחב 120×62 מ״מ (כמו WH_LABEL_TEMPLATE_1.lbx) */
+@page ql-box {
+  size: 120mm 62mm;
+  margin: 0;
+}
+
+.box-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4mm;
+}
+
+.box-label {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+/* כל תוויות המנה מצוירות בלי להופיע במסך: בחלון תווית אחת לדוגמה (sticker-print.tsx) */
+.sticker-holder {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* גופן האפליקציה (Heebo, OFL) — אותם קבצים מקומיים, נטענים מראש בראש הדף (__root.tsx) */
+@font-face {
+  font-family: "Heebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/heebo-hebrew-wght-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Heebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/heebo-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* גופן השלט (Heebo, OFL) — מקומי, כדי שייראה אותו דבר בכל מכשיר ויוטמע בהדפסה (sign-font.ts) */
+@font-face {
+  font-family: "SignHeebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("/fonts/heebo-hebrew-wght-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "SignHeebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("/fonts/heebo-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* מחסן מבלטים: טבלת הדפסה נפרדת — עמודות קבועות לרוחב הדף, כותרת חוזרת בכל עמוד, שורה לא נחתכת */
+.die-print {
+  display: none;
+}
+@media print {
+  .die-print {
+    display: block !important;
+    color: #000;
+  }
+  .die-print h1 {
+    font-size: 13pt;
+    font-weight: 800;
+    margin: 0 0 1mm;
+  }
+  .die-print p {
+    font-size: 9pt;
+    margin: 0 0 2mm;
+  }
+  .die-print table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8.5pt;
+  }
+  .die-print thead {
+    display: table-header-group;
+  }
+  .die-print th {
+    background: #e5e7eb !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-weight: 700;
+  }
+  .die-print th,
+  .die-print td {
+    border: 0.2mm solid #888;
+    padding: 0.8mm 1.2mm;
+    text-align: right;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .die-print tr {
+    break-inside: avoid;
+  }
+}
+
+/* אישור הזמנה (order-print): דף A4 מלא בפינת הדף, כמו תעודת משלוח */
+@media print {
+  .order-copy {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+  }
+
+  .order-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+}
+
+/* פתיחת הזמנה — "הדפס / שמור PDF" (משתמש, 19.10.2026, לפי ההדמיה): A4 לאורך, רק הטופס.
+   בלי הסרגל, הכפתורים, העלאת הקובץ והלשוניות (no-print); מפרט סגור לא מוצג ולכן לא מודפס. */
+@page order-form {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  .order-form {
+    page: order-form;
+    gap: 2mm !important;
+    font-size: 8.5pt;
+    color: var(--color-title);
+  }
+
+  .order-form .order-block {
+    background: #fff !important;
+    padding: 2mm 3mm !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .order-form .order-block-head {
+    margin-bottom: 1.5mm !important;
+    padding: 1mm 2mm !important;
+  }
+
+  .order-form .grid {
+    row-gap: 1.5mm !important;
+  }
+
+  .order-form input,
+  .order-form select,
+  .order-form textarea,
+  .order-form .order-items td > span {
+    height: auto !important;
+    min-height: 6mm !important;
+    padding: 0.8mm 1.5mm !important;
+    font-size: 8pt !important;
+    resize: none;
+  }
+
+  .order-form h2 {
+    font-size: 11pt !important;
+  }
+
+  .order-form .order-items {
+    min-width: 0 !important;
+  }
+
+  .order-form .order-items th {
+    height: auto !important;
+    padding: 1mm !important;
+    font-size: 8pt;
+  }
+
+  .order-form .order-items col.no-print {
+    width: 0 !important;
+  }
+
+  /* עמודות הפריטים ברוחב A4: מק״ט, ברקוד, כמות, אספקה, תיאור, פרטים, מחיר, סה״כ */
+  .order-form .order-items col:nth-child(1) { width: 15% !important; }
+  .order-form .order-items col:nth-child(2) { width: 11% !important; }
+  .order-form .order-items col:nth-child(3) { width: 8% !important; }
+  .order-form .order-items col:nth-child(4) { width: 12.5% !important; }
+  .order-form .order-items col:nth-child(5) { width: 20.5% !important; }
+  .order-form .order-items col:nth-child(6) { width: 12% !important; }
+  .order-form .order-items col:nth-child(7) { width: 8% !important; }
+  .order-form .order-items col:nth-child(8) { width: 13% !important; }
+
+  /* רשימת הצעות פתוחה (שדה שבפוקוס) לא מודפסת */
+  .order-form [role="listbox"] {
+    display: none !important;
+  }
+
+  /* רקע המסך (אפור) לא מודפס */
+  [dir]:has(.order-form) {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+
+  /* שדה תאריך: בלי כפתור לוח השנה */
+  .order-form input[type="date"]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+/*
+ * ───────── מסגרת הניהול במחשב (בעלים + Grok, 25.10.2026) — components/admin-frame.tsx ─────────
+ * פס אייקונים (64) ולוח עם הילדים של הקבוצה (200), דבוקים להתחלת השורה: בעברית מימין, באנגלית משמאל — רק תכונות
+ * לוגיות (התחלה / סוף), לא ימין ושמאל. השוליים בצבע החול, הכרטיס של המסך לבן עם צל קטן, הטקסט כהה.
+ * רק מ־1100: מתחת — כמו היום (הפס העליון, כמו בטלפון). 1100–1439: רק הפס, והלוח צף בלחיצה. מ־1440: שניהם קבועים.
+ * הכל ב־CSS לפי הרוחב (לא ב־JavaScript), כדי שהמסך לא יקפוץ כשהוא נטען.
+ */
+.admin-side,
+.frame-only {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .admin-frame {
+    display: flex;
+    align-items: flex-start;
+    min-height: 100vh;
+    background: var(--color-sand);
+    --color-title: var(--color-stone);
+    --color-ink: var(--color-stone);
+  }
+  .admin-side {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 100vh;
+    flex: none;
+  }
+  .admin-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .admin-panel {
+    display: none;
+  }
+  .admin-frame .frame-only {
+    display: revert;
+  }
+  .admin-frame .frame-hide {
+    display: none !important;
+  }
+  /* ה־Shell בתוך המסגרת: בלי רקע ובלי קו, הלוגו בפס (לא בכותרת), והמסך עצמו — כרטיס לבן */
+  .admin-frame .shell {
+    background: transparent;
+  }
+  /* בלי הקו התחתון (גם שקוף הוא פיקסל): הכרטיס מתחיל בדיוק ב־56, עם האייקון והפריט הראשון */
+  .admin-frame .shell-top {
+    background: transparent;
+    border-bottom-width: 0;
+  }
+  .admin-frame .shell-brand {
+    display: none !important;
+  }
+  /* «היום» הוא ראש ההיררכיה: "חזרה" רק אם יש מסך שממנו באת */
+  .admin-frame .shell-back[data-root] {
+    display: none !important;
+  }
+  /* רצועת פס הגלילה בשולי החלון — באותו צבע של השוליים */
+  html:has(.admin-frame),
+  html:has(.admin-frame) body {
+    background: var(--color-sand);
+  }
+  .admin-frame .shell-body {
+    width: auto;
+    background: var(--color-card);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 18px rgb(28 25 23 / 0.06);
+    margin-inline: 12px;
+    margin-block-end: 12px;
+  }
+  /* פס הפעולות למטה (פתיחת פקע, שחרור): באותם שוליים של הכרטיס, מעוגל — לא רצועה שבורחת ממנו (בעלים 25.10) */
+  .admin-frame .shell-actions {
+    margin-inline: 12px;
+    margin-block-end: 12px;
+    bottom: 12px;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 18px rgb(28 25 23 / 0.1);
+  }
+  /* החיפוש למעלה: באותו גוון של החול, בטון בהיר יותר — לא האפור הקר של המסכים (בעלים 25.10.2026: "כרגע אפרפר").
+     בהקלדה — לבן עם קו כהה, כמו מחוץ למסגרת */
+  .admin-frame .shell-search {
+    background: var(--color-sand-soft);
+    border-color: var(--color-sand-line);
+  }
+  .admin-frame .shell-search:focus-within {
+    background: var(--color-card);
+    border-color: color-mix(in srgb, var(--color-stone) 30%, transparent);
+  }
+  .admin-frame .shell-search kbd {
+    border-color: var(--color-sand-line);
+  }
+  .admin-frame .frame-brass {
+    background: var(--color-brass);
+    color: var(--color-stone);
+  }
+  .admin-frame .frame-brass:hover {
+    background: color-mix(in srgb, var(--color-brass) 88%, black);
+  }
+  .admin-frame .frame-urgent {
+    background: var(--color-brass);
+    color: var(--color-stone);
+  }
+  /* ‎/manage‎ (הגדרות, rules/manage-nav.ts): עמודה אחת של 7 קבוצות עם תיאור לכל פריט, ליד התוכן. העמודה נשארת במקומה בגלילה,
+     וכשהיא ארוכה מהחלון — נגללת בתוך עצמה (בעלים בכל המודולים: כ־21 פריטים) */
+  .admin-frame .manage-layout {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .admin-frame .manage-nav {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: 12px;
+    border-inline-end: 1px solid var(--color-line);
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 1440px) {
+  .admin-panel {
+    display: block;
+  }
+  .admin-float,
+  .admin-scrim {
+    display: none !important;
+  }
+}
+@media print {
+  .admin-side,
+  .admin-float,
+  .admin-scrim {
+    display: none !important;
+  }
+  .admin-frame {
+    display: block !important;
+    background: none !important;
+  }
+  .admin-frame .shell-body {
+    box-shadow: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* דוחות חשבשבת — "הדפסה" מדפיסה רק את דפי ה־A4 (components/hash-reports.tsx, PdfButtons): עותק שלהם בשורש הדף */
+.hash-print {
+  display: none;
+}
+@page hash-wide {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  body.hash-printing > *:not(.hash-print) {
+    display: none !important;
+  }
+  body.hash-printing .hash-print {
+    display: block;
+  }
+  body.hash-printing .hash-sheet {
+    box-shadow: none;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    break-after: page;
+  }
+  /* דוח לרוחב: בדיוק דף אחד לכל גיליון, בלי דף ריק אחרי האחרון */
+  body.hash-printing .hash-sheet-wide {
+    page: hash-wide;
+    width: 297mm;
+    height: 209.5mm;
+    aspect-ratio: auto !important;
+  }
+  body.hash-printing .hash-sheet-wide:last-child {
+    break-after: auto;
+  }
+}
+
+/* דוחות חשבשבת — שורות כפתורים שגוללות הצידה בלי פס גלילה (בטלפון הן נגררות באצבע) */
+.hash-chips {
+  scrollbar-width: none;
+}
+.hash-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* הדף הטכני (בעלים 2.11.2026): עמוד A4 אחד, שחור-לבן. הגדלים משתנים לפי data-fit (fitTechSheet) */
+.tech-sheet {
+  position: relative; width: 210mm; height: 297mm; background: #fff; color: #000; padding: 8mm 10mm 7mm; display: flex; flex-direction: column; overflow: hidden;
+  --v: 18pt; --s: 14pt; --l: 14pt; --row: 2.4mm; --no: 44pt; --name: 20pt; --who: 14pt; --key: 19pt; --box: 7.5mm; --lab: 31mm;
+  --logo: 12mm; --pad: 0.55mm; --parts: var(--s);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; text-align: right;
+}
+.tech-sheet[data-fit="normal"] { --v: 15.5pt; --s: 12.5pt; --l: 13pt; --row: 1.7mm; --no: 40pt; --name: 17pt; --who: 12.5pt; --key: 17pt; --box: 6.5mm; --lab: 28mm; }
+.tech-sheet[data-fit="dense"] { --v: 14pt; --s: 12pt; --l: 12.5pt; --row: 1.1mm; --no: 34pt; --name: 15pt; --who: 12pt; --key: 15pt; --box: 5.5mm; --lab: 26mm; }
+.tech-sheet[data-fit="denser"], .tech-sheet[data-fit="tight"] { --v: 13pt; --s: 11.5pt; --l: 12pt; --row: 0.8mm; --no: 30pt; --name: 14pt; --who: 11.5pt; --key: 14pt; --box: 5mm; --lab: 25mm; --logo: 9mm; }
+.tech-sheet[data-fit="tight"] { --row: 0.4mm; --box: 4.5mm; --logo: 7mm; --pad: 0.15mm; --parts: 10.5pt; padding-top: 6mm; }
+.tech-sheet[data-fit="tight"] .tech-parts .tech-miss { padding: 0 1.5mm; line-height: 1.1; font-size: 10pt; }
+.tech-sheet[data-fit="tight"] .tech-pms { gap: 0.2mm 3mm; }
+.tech-sheet[data-fit="tight"] .tech-pm-n { line-height: 1.05; }
+.tech-sheet[data-fit="tight"] .tech-hand { display: none; }
+.tech-sheet[data-fit="tight"] .tech-doc b { font-size: 10.5pt; }
+.tech-sheet[data-fit="tight"] .tech-short { font-size: 10pt; }
+.tech-sheet[data-fit="tight"] .tech-notes p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tech-sheet[data-fit="tight"] .tech-foot { margin-top: auto; }
+.tech-sheet[data-fit="dense"] .tech-v, .tech-sheet[data-fit="denser"] .tech-v, .tech-sheet[data-fit="tight"] .tech-v { display: inline; }
+.tech-sheet[data-fit="dense"] .tech-s, .tech-sheet[data-fit="denser"] .tech-s, .tech-sheet[data-fit="tight"] .tech-s { display: inline; margin-inline-start: 2.5mm; }
+.tech-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; border-bottom: 1mm solid #000; padding-bottom: 1.5mm; }
+.tech-no { font-size: var(--no); font-weight: 800; line-height: 1; white-space: nowrap; }
+.tech-no small { font-size: 0.42em; font-weight: 700; margin-inline-end: 2mm; }
+.tech-kind { display: inline-block; border: 0.35mm solid #000; border-radius: 1mm; padding: 0.2mm 1.8mm; font-size: 11.5pt; font-weight: 700; margin-inline-start: 3mm; vertical-align: middle; }
+.tech-qr { display: grid; justify-items: center; gap: 0.5mm; flex-shrink: 0; font-size: 8pt; font-weight: 700; line-height: 1; white-space: nowrap; }
+.tech-qr svg { display: block; width: 18mm; height: 18mm; }
+.tech-doc { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6mm; font-size: 10.5pt; line-height: 1.25; }
+.tech-doc b { font-size: 12pt; white-space: nowrap; }
+.tech-logo { height: var(--logo); width: auto; max-width: 55mm; object-fit: contain; }
+.tech-short { background: #000; color: #fff; font-weight: 700; font-size: 11.5pt; padding: 0.3mm 2mm; border-radius: 0.8mm; }
+.tech-name { font-size: var(--name); font-weight: 700; line-height: 1.2; margin-top: 2mm; unicode-bidi: plaintext; text-align: right; }
+.tech-who { font-size: var(--who); margin-top: 0.8mm; line-height: 1.3; }
+.tech-keys { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 2mm; border: 0.4mm solid #000; border-radius: 1mm; }
+.tech-keys > div { padding: 0.8mm 2mm; border-inline-start: 0.25mm solid #000; min-width: 0; }
+.tech-keys > div:first-child { border-inline-start: 0; }
+.tech-keys dt { font-size: 10pt; line-height: 1.1; }
+.tech-keys dd { margin: 0; font-size: var(--key); font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.tech-keys dd.is-long { font-size: 11pt; white-space: normal; }
+.tech-route { font-size: 10.5pt; margin-top: 1.3mm; line-height: 1.25; }
+.tech-sec { display: grid; grid-template-columns: calc(var(--box) + 2.5mm) var(--lab) 1fr; margin-top: 2.2mm; border-bottom: 0.5mm solid #000; font-size: 10pt; font-weight: 800; padding-bottom: 0.4mm; }
+.tech-sec span:first-child { font-size: 9pt; align-self: end; }
+.tech-table, .tech-parts { width: 100%; border-collapse: collapse; table-layout: fixed; }
+/* התאים בלי plaintext הכללי של הטבלאות: בשורה אחת הכמות והפירוט בסדר עברי, והערכים המעורבים ב־bdi */
+.tech-table td { vertical-align: top; padding: var(--row) 0; border-bottom: 0.2mm solid #888; text-align: right; unicode-bidi: normal; }
+.tech-c-box { width: calc(var(--box) + 2.5mm); }
+.tech-c-lab { width: var(--lab); font-size: var(--l); font-weight: 700; line-height: 1.2; }
+.tech-box { display: block; flex: none; width: var(--box); height: var(--box); border: 0.45mm solid #000; border-radius: 0.6mm; background: #fff; }
+.tech-v { font-size: var(--v); font-weight: 700; line-height: 1.2; }
+.tech-s { font-size: var(--s); line-height: 1.25; margin-top: 0.3mm; }
+.tech-s b, .tech-notes b { font-weight: 800; }
+.tech-miss-line { margin-top: 0.5mm; }
+.tech-miss { display: inline-block; background: #000; color: #fff; font-weight: 800; font-size: var(--s); padding: 0.25mm 1.8mm; border-radius: 0.7mm; margin-inline-end: 1.5mm; line-height: 1.3; }
+.tech-table tr.is-miss > td { background: #e8e8e8; }
+.tech-pms { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 3mm; }
+.tech-pm { display: flex; gap: 1.5mm; align-items: center; white-space: nowrap; min-width: 0; }
+.tech-pm .tech-box { width: calc(var(--box) - 1.5mm); height: calc(var(--box) - 1.5mm); }
+.tech-pm-n { font-size: var(--v); font-weight: 700; line-height: 1.15; }
+.tech-pm-d { font-size: calc(var(--s) - 0.5pt); line-height: 1.15; margin-inline-start: 1.5mm; }
+.tech-pm-d.is-none { font-weight: 800; }
+.tech-parts th { font-size: 10pt; text-align: right; font-weight: 700; border-bottom: 0.3mm solid #000; padding: 0 0 0.2mm 1.5mm; }
+.tech-table .tech-parts td { padding: var(--pad) 0 var(--pad) 1.5mm; border-bottom: 0.2mm solid #888; font-size: var(--parts); line-height: 1.2; vertical-align: middle; background: none; }
+.tech-num { font-weight: 700; white-space: nowrap; }
+.tech-ltr { white-space: nowrap; overflow: hidden; }
+.tech-notes { margin-top: 1.6mm; border: 0.3mm solid #000; border-radius: 1mm; padding: 0.8mm 2mm; font-size: var(--s); line-height: 1.25; }
+.tech-hand { flex: 1; min-height: 9mm; margin-top: 1.6mm; border: 0.3mm dashed #000; border-radius: 1mm; padding: 0.6mm 2mm; font-size: 10pt; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 9.7mm, #aaa 9.7mm, #aaa 10mm); }
+.tech-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; font-size: 10.5pt; margin-top: 1.5mm; }
+.tech-sign { white-space: nowrap; }
+.tech-sign i { display: inline-block; width: 38mm; border-bottom: 0.3mm solid #000; margin: 0 1mm 0 3mm; }
+.tech-sign i.is-short { width: 24mm; }
+@media print {
+  /* הדפסה מהדפדפן מ־/sheet: רק הדף, עמוד אחד */
+  html:has(.tech-copy), body:has(.tech-copy) { height: 297mm !important; min-height: 0 !important; overflow: hidden !important; page: a4-sheet; }
+  body:has(.tech-copy) * { visibility: hidden; }
+  .tech-copy, .tech-copy * { visibility: visible; }
+  .tech-copy { position: fixed; top: 0; left: 0; width: 210mm; height: 297mm; overflow: hidden; }
+}
+
+/*
+ * שדה חסר (בעלים 11.11: "צריך לצבוע גם את השורה עצמה - ולא להוריד עד שמכניסים את הפרמטר").
+ * לכל מסך: על השורה של השדה (התווית והשדה יחד, או התא בטבלה), כל עוד הערך חסר. המסך מחליט מתי — אחרי ניסיון שמירה
+ */
+.field-missing {
+  background: var(--color-late);
+  box-shadow: 0 0 0 2px var(--color-late-ink);
+  border-radius: 0.5rem;
+}
+.field-missing > span:first-child {
+  color: var(--color-late-ink);
+}
+.field-missing input,
+.field-missing select,
+.field-missing textarea {
+  border-color: var(--color-late-ink) !important;
+}

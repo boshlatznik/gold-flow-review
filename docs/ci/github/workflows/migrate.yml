@@ -1,0 +1,156 @@
+# עבודת הגירה למסד החי. LOGIX שלב 0א: הבעלים, 19.11.2026. ממצא 6 של Codex ב־Issue 40: הבנייה הריצה הגירה על
+# המסד החי עוד לפני שהגרסה החדשה עלתה.
+# מעכשיו `npm run build` רק בודק, בקריאה בלבד (scripts/migrate.mjs --check). בפרודקשן הבנייה נכשלת כשיש קובץ
+# הגירה שלא רץ, כך שגרסה שצריכה שינוי במסד לא עולה לפני שהעבודה הזו הריצה אותו.
+# מי מפעיל: Claude, אחרי "תעלה" (הבעלים 19.11: "אתה כרגע תתקדם"), או הבעלים ידנית: Actions → Migrate database → Run workflow.
+#   apply=false (ברירת המחדל): מראה איזה מסד ואילו קבצים ממתינים. לא נוגע בכלום.
+#   apply=true: גיבוי pg_dump (נשמר 14 יום), בדיקה שהגיבוי נפתח, הגירה עם נעילה, ובסוף בדיקה שלא נשאר קובץ ממתין.
+# סדר: קודם ההגירה (מהענף, ref), ערב אחד לפני הקוד שמשתמש בה. ההגירות מוסיפות בלבד.
+# סוד: DATABASE_URL_BACKUP, החיבור הישיר (unpooled) למסד החי, אותו סוד של הגיבוי הלילי.
+# סקירת העמידות 10.12 (#21):
+#   • הסקריפטים (scripts/migrate.mjs ו־migration-plan.mjs) תמיד מ־main; מה־ref נלקחים רק קבצי migrations/*.sql (כמו migrate-dry-run.yml).
+#     ענף לא יכול להחליף את המריץ עצמו ולהריץ קוד אחר עם הסוד של המסד החי.
+#   • ההרצה האמיתית (apply) היא job נפרד עם `environment: production-migrate` (נוצרה 13.12, מוגבלת ל־main). Required reviewers
+#     לא זמין בריפו פרטי בתוכנית החינמית של GitHub, אז האישור של הבעלים נשאר החוק של הפרויקט ("כן" שלו לפני מיגרציה בפרודקשן).
+#     בתוכנית שיש בה Required reviewers: מוסיפים את הבעלים בסביבה, וה־job יחכה לו. הרשימה (apply=false) לא בסביבה ולא מחכה.
+#   • migrate.mjs: pg_try_advisory_lock עם ניסיונות חוזרים מוגבלים (לא מחכה לנצח להרצה אחרת) ו־statement_timeout.
+name: Migrate database
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "הענף או ה־commit שמהם לוקחים את קבצי ההגירה (רק migrations/*.sql)"
+        required: true
+        default: main
+      apply:
+        description: "להריץ באמת (אחרי גיבוי ואישור של הבעלים)? בלי סימון: רק רשימה"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-database
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Only from main, the ref, and the secret
+        env:
+          REF: ${{ inputs.ref }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::רק מ־main (הסקריפטים של ההגירה תמיד מ־main)"; exit 1; fi
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,120}$ ]] || { echo "::error::שם ענף לא תקין"; exit 1; }
+          if [ -z "$DATABASE_URL" ]; then echo "::error::חסר הסוד DATABASE_URL_BACKUP"; exit 1; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: The migration files of the ref (SQL only)
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin "$REF"
+          git checkout FETCH_HEAD -- migrations/
+          changed=$(git status --porcelain | awk '{print $2}')
+          echo "$changed" | grep -v -E '^migrations/[^/]+\.sql$' | grep . && { echo "::error::מה־ref נלקחים רק קבצי migrations/*.sql"; exit 1; } || true
+          echo "קבצים מה־ref: ${changed:-אין (כמו main)}"
+          echo "SQL_SHA=$(git rev-parse --short FETCH_HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pg only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "pg@$pgv"
+
+      - name: Pending (read only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+          REF: ${{ inputs.ref }}
+        run: |
+          node scripts/migrate.mjs --check | tee pending.txt
+          { echo "### Migrate database: scripts from main ($(git rev-parse --short HEAD)), SQL from $REF ($SQL_SHA), apply=${{ inputs.apply }}"; echo '```'; cat pending.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    needs: plan
+    if: inputs.apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # הסביבה מוגבלת ל־main; כשיש בתוכנית Required reviewers, הבעלים מוגדר בה וה־job מחכה לאישור שלו
+    environment: production-migrate
+    steps:
+      - name: Only from main, and the ref
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::רק מ־main"; exit 1; fi
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,120}$ ]] || { echo "::error::שם ענף לא תקין"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: The migration files of the ref (SQL only)
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin "$REF"
+          git checkout FETCH_HEAD -- migrations/
+          changed=$(git status --porcelain | awk '{print $2}')
+          echo "$changed" | grep -v -E '^migrations/[^/]+\.sql$' | grep . && { echo "::error::מה־ref נלקחים רק קבצי migrations/*.sql"; exit 1; } || true
+          echo "קבצים מה־ref: ${changed:-אין (כמו main)}"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pg only
+        run: |
+          pgv=$(node -p "require('./package.json').dependencies.pg")
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "pg@$pgv"
+
+      - name: PostgreSQL client 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Backup before migrating
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          mkdir -p out
+          /usr/lib/postgresql/18/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file out/db.dump
+          /usr/lib/postgresql/18/bin/pg_restore --list out/db.dump > out/db-contents.txt
+          for t in orders work_orders deliveries truck_assignments; do
+            grep -q "TABLE DATA public $t " out/db-contents.txt || { echo "::error::הטבלה $t חסרה בגיבוי, לא מריצים הגירה"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: before-migrate-${{ github.run_id }}
+          path: out/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Apply
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+        run: |
+          node scripts/migrate.mjs
+          # בסוף: אותה בדיקה שהבנייה תעשה. נכשלת אם נשאר קובץ שלא רץ
+          VERCEL_ENV=production node scripts/migrate.mjs --check

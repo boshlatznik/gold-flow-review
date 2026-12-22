@@ -1,0 +1,586 @@
+# סוכן ההדפסה מתעדכן לבד ב־gold-server ברגע שגרסה חדשה עולה (AGENT_VERSION). שגיאת תחביר בקובץ — הסוכן לא עולה,
+# וההדפסות במפעל נעצרות. לכן כל שינוי בסוכן נבדק כאן ב־Windows PowerShell 5.1, כמו ב־gold-server, לפני המיזוג (בעלים 15.11.2026, פקס).
+name: print agent syntax
+
+on:
+  pull_request:
+    paths:
+      - "public/print-agent/**"
+      - "public/backup/**"
+      - "public/hashavshevet/**"
+      - "public/supplier-connector/**"
+      - "public/gold-host/**"
+      - "scripts/agent-tests/**"
+      - ".github/workflows/print-agent-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/print-agent/**"
+      - "public/backup/**"
+      - "public/hashavshevet/**"
+      - "public/supplier-connector/**"
+      - "public/gold-host/**"
+      - "scripts/agent-tests/**"
+      - ".github/workflows/print-agent-check.yml"
+
+permissions:
+  contents: read
+
+# Windows minutes cost double: a newer push to the same PR cancels the older run (never a push to main)
+concurrency:
+  group: print-agent-check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  parse:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse every agent script with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem public/print-agent, public/backup, public/hashavshevet, public/supplier-connector, public/gold-host, scripts/agent-tests -Filter *.ps1 -ErrorAction SilentlyContinue | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) {
+              $failed = $true
+              Write-Host "FAIL $($_.Name)"
+              $errors | ForEach-Object { Write-Host ("  line {0}: {1}" -f $_.Extent.StartLineNumber, $_.Message) }
+            } else {
+              Write-Host "OK   $($_.Name)"
+            }
+          }
+          if ($failed) { exit 1 }
+      # audit 10.12.2026 #6 #7 #17: the agents' self-update checks the file before it replaces anything, keeps the previous version and
+      # goes back to it when the new one does not come up; a printed job is never printed twice. Tested on the agents' own functions
+      - name: Agents update safely and roll back (scripts/agent-tests/*.tests.ps1)
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem scripts/agent-tests -Filter *.tests.ps1 | ForEach-Object {
+            Write-Host "== $($_.Name)"
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $_.FullName
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+      - name: Print agent smoke run (-Once against a fake site and printer, twice with the same job)
+        shell: powershell
+        run: node scripts/agent-tests/print-agent-smoke.mjs
+      - name: Hashavshevet agent (hash-sync.ps1) starts its run file with a time limit, refuses a bad one, and the readiness check only reads
+        shell: powershell
+        run: |
+          # הקליטה לחשבשבת רצה ב-MAIN_SERVER (23.11.2026): קובץ ההפעלה של Masofon2 רץ עם מגבלת זמן, ריצה שנתקעה נעצרת עם כל עץ התהליכים,
+          # קובץ הפעלה שקולט למאגר הזמני (-118) או בלי -YES לא מורץ, וכניסה שנכשלה מזוהה. הפונקציות נלקחות מהסקריפט עצמו ורצות כאן על קובץ
+          # הפעלה מדומה; אחר כך -Check רץ כתהליך נפרד (בלי מפתח ובלי SQL) על קובץ הפעלה אמיתי בצורתו, עם ארגומנט בעברית ויומן של הקליטה הישנה
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/hashavshevet/hash-sync.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          foreach ($name in @("Write-Caught", "Hide-Secrets", "Get-ErrDirs", "Get-ErrLogs", "Get-RunFileText", "Find-RunDir", "Get-RunLines", "Get-RunFileProblems", "Get-BatchMarks", "Find-AuthFailure", "Hide-WindowText", "Find-SqlRefusal", "Get-RunWaiting", "Stop-Tree", "Invoke-RunFile", "Run-Problem", "Get-ServerSince", "Get-LoggedLines", "Get-ErrMarks", "Get-NewLoggedLines", "Get-ArgShape", "Compare-ArgLists")) {
+            $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) | Select-Object -First 1
+            if (-not $fn) { Write-Host "no $name in the agent"; exit 1 }
+            Invoke-Expression $fn.Extent.Text
+          }
+          $work = Join-Path $env:RUNNER_TEMP "gf-runfile"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $RunDir = $work
+          $ImportBat = Join-Path $work "gold-flow-import.bat"
+          $ansi = [Text.Encoding]::GetEncoding(1255)
+          function Bat([string[]]$lines) {
+            $script:RunFileText = $null
+            [IO.File]::WriteAllLines($ImportBat, $lines, $ansi)
+          }
+          function Case([string]$body, [int]$limit) {
+            Bat ($body -split "`r`n")
+            return Invoke-RunFile $limit
+          }
+          $good = Case "@echo off`r`necho hello from the run file`r`nexit /b 0" 30
+          $bad = Case "@echo off`r`necho set PASSWORD=hunter2`r`nexit /b 7" 30
+          $slow = Case "@echo off`r`nping -n 90 127.0.0.1 > nul" 5
+          Start-Sleep -Seconds 2
+          $left = @(Get-Process -Name PING -ErrorAction SilentlyContinue).Count
+          # a run file whose program sits at a window nobody sees (a sign-in screen, a message): the stopped run says which program and what the window says
+          $form = Join-Path $work "window.ps1"
+          Set-Content -LiteralPath $form -Encoding ASCII -Value @(
+            'Add-Type -AssemblyName System.Windows.Forms',
+            '$f = New-Object System.Windows.Forms.Form',
+            '$f.Text = "GF sign-in window"',
+            '$l = New-Object System.Windows.Forms.Label',
+            '$l.Text = "DSN=COMPANY;UID=WIZSOFT;PWD=swordfish;DATABASE=wizcomp`r`nLogin failed for user WIZSOFT`r`ndll=wizini.dll"',
+            '$l.AutoSize = $true',
+            '$f.Controls.Add($l)',
+            '$e = New-Object System.Windows.Forms.TextBox',
+            '$e.Text = "hunter2"',
+            '$e.Top = 80',
+            '$f.Controls.Add($e)',
+            '$c = New-Object System.Windows.Forms.ComboBox',
+            '$c.Text = "hunter4"',
+            '$c.Top = 120',
+            '$f.Controls.Add($c)',
+            '[System.Windows.Forms.Application]::Run($f)'
+          )
+          $stuck = Case "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$form`"" 25
+          Write-Host "waiting: $($stuck.waiting)"
+          # the cause on MAIN_SERVER (23.11): SQL Server refused the sign-in of Hashavshevet's own client. SQL Server records it in the Windows
+          # event log (Application, event 18456); here the same event is written under a test source, once from another computer and once from this one
+          $source = 'MSSQL$GFTEST'
+          $SqlUser = "WIZSOFT"
+          $quiet = Find-SqlRefusal (Get-Date).AddMinutes(-10)
+          $far = "not run"; $near = "not run"; $otherStrict = "not run"; $otherAny = "not run"
+          try {
+            if (-not [System.Diagnostics.EventLog]::SourceExists($source)) { New-EventLog -LogName Application -Source $source }
+            $t0 = (Get-Date).AddSeconds(-2)
+            Write-EventLog -LogName Application -Source $source -EventId 18456 -EntryType Information -Message "Login failed for user 'WIZSOFT'. Reason: Password did not match that for the login provided. [CLIENT: 10.20.30.7]"
+            Start-Sleep -Seconds 1
+            $far = Find-SqlRefusal $t0
+            # another program on this server that got its own sign-in wrong: not the import's user, so it counts only when the run itself failed
+            Write-EventLog -LogName Application -Source $source -EventId 18456 -EntryType Information -Message "Login failed for user 'REPORTS'. Reason: Password did not match that for the login provided. [CLIENT: 127.0.0.1]"
+            Start-Sleep -Seconds 1
+            $otherStrict = Find-SqlRefusal $t0
+            $otherAny = Find-SqlRefusal $t0 $true
+            Write-EventLog -LogName Application -Source $source -EventId 18456 -EntryType Information -Message "Login failed for user 'WIZSOFT'. Reason: Password did not match that for the login provided. [CLIENT: 127.0.0.1]"
+            Start-Sleep -Seconds 1
+            $near = Find-SqlRefusal $t0
+          } catch { $near = "the event was not written: $($_.Exception.Message)" }
+          Write-Host "refusal: $near"
+          $checks = @(
+            @{ ok = ($good.exitCode -eq 0 -and -not $good.timedOut -and $good.output -match 'hello from the run file'); what = "a run that ends: exit code 0 and its output ($($good.exitCode))" },
+            @{ ok = ($bad.exitCode -eq 7 -and $bad.output -notmatch 'hunter2'); what = "the exit code is kept and a credential line in the output is hidden ($($bad.exitCode))" },
+            @{ ok = ($slow.timedOut -and $slow.seconds -ge 4 -and $slow.seconds -lt 45); what = "a run that hangs is stopped at the limit ($($slow.seconds) s)" },
+            @{ ok = ($left -eq 0); what = "the whole process tree is stopped (ping left: $left)" },
+            @{ ok = ((Run-Problem $slow) -match 'Masofon2' -and (Run-Problem $good) -eq ""); what = "a stopped run is a problem, a finished one is not" },
+            @{ ok = ($slow.waiting -match '(?i)running: .*ping'); what = "a stopped run names the program it was waiting for ($($slow.waiting))" },
+            @{ ok = ($stuck.timedOut -and $stuck.waiting -match '(?i)powershell' -and $stuck.waiting -match 'GF sign-in window' -and $stuck.waiting -match 'Login failed for user WIZSOFT'); what = "a run stopped at a window says which program, the window's title and its text ($($stuck.waiting))" },
+            @{ ok = ($stuck.waiting -notmatch 'swordfish' -and $stuck.waiting -notmatch '(?i)UID=|PWD=' -and $stuck.waiting -match 'connection details hidden'); what = "the connection details shown in the window do not leave the server" },
+            @{ ok = ($stuck.waiting -notmatch 'hunter2' -and $stuck.waiting -notmatch 'hunter4' -and $stuck.waiting -match '\[edit\]'); what = "what is typed in an edit box or a combo box is never read: [edit] instead" },
+            @{ ok = ($otherStrict -eq "" -and $otherAny -match "sign-in of 'REPORTS' from this server"); what = "another user's refused sign-in counts only when the run itself failed ($otherStrict / $otherAny)" },
+            @{ ok = ((Hide-WindowText "[x] WizIni | DSN=COMPANY;UID=WIZSOFT;PWD=swordfish Login failed for user WIZSOFT") -eq "[x] WizIni | [connection details hidden] | Login failed (in a hidden part)"); what = "a sign-in failure on the same line as the connection details is kept as a fact only" },
+            @{ ok = ((Find-AuthFailure @{} $stuck.waiting) -match 'Login failed'); what = "the window's text is read as a failed sign-in" },
+            @{ ok = ($quiet -eq "" -and $far -eq ""); what = "no refused sign-in, or one from another computer, is not this server's ($quiet$far)" },
+            @{ ok = ($near -match "sign-in of 'WIZSOFT' from this server" -and $near -match 'event 18456' -and $near -match 'Credential did not match' -and $near -notmatch '(?i)pass'); what = "a sign-in SQL Server refused from this server is found in the event log and worded so that nothing hides it ($near)" },
+            @{ ok = ((Run-Problem @{ auth = $near; timedOut = $true; seconds = 240; waiting = "x"; error = "" }) -match 'auth'); what = "a refused sign-in is the problem, before the time limit" },
+            @{ ok = ((Run-Problem $stuck) -match 'GF sign-in window'); what = "the problem text of a stopped run carries the window" },
+            @{ ok = ($good.waiting -eq ""); what = "a run that ends has nothing to say about waiting" }
+          )
+          # the three Masofon2 lines as Masofon2 logged them on the server (23.11): the Hashavshevet user (gimel yod lamed, cp1255 E2 E9 EC),
+          # -0 -0 with zeros, -YES on the -6 line; here with local paths
+          $heb = -join ([char]0x05D2, [char]0x05D9, [char]0x05DC)
+          $tail = "- -$heb - -0 -0 - - - -"
+          $three = @(
+            "@echo off",
+            "Masofon2.exe OT2016 -2 -$work\itemin.dat -FixedLength -Ansi2Ansi -$work\itemin.prm $tail",
+            "Masofon2.exe OT2016 -1 -$work\heshin.dat -FixedLength -Ansi2Ansi -$work\heshin.prm $tail",
+            "Masofon2.exe OT2016 -6 -$work\imovein.doc -FixedLength -Ansi2Ansi -$work\imovein.prm $($tail)YES -"
+          )
+          Bat $three
+          $found = Get-RunFileProblems
+          $checks += @{ ok = ($found.Count -eq 0); what = "a proper run file has no blocking problem ($($found -join ','))" }
+          $parsed = Get-RunLines (Get-RunFileText)
+          $order = ($parsed | ForEach-Object { $_.code }) -join ","
+          $checks += @{ ok = ($order -eq "2,1,6"); what = "the three Masofon2 lines are read in order ($order)" }
+          Bat ($three | ForEach-Object { $_ -replace 'OT2016 -6 ', 'OT2016 -118 ' })
+          $found = Get-RunFileProblems
+          $checks += @{ ok = ($found -contains "temp-store"); what = "-118 (the temporary store) is a blocking problem ($($found -join ','))" }
+          Bat ($three | ForEach-Object { $_ -replace 'YES -$', ' -' })
+          $found = Get-RunFileProblems
+          $checks += @{ ok = ($found -contains "no-yes"); what = "a -6 line without -YES is a blocking problem ($($found -join ','))" }
+          # sign-in: only new lines of BatchLog*.txt count, and the instance name alone is not a failure
+          [IO.File]::WriteAllLines((Join-Path $work "BatchLog1.txt"), [string[]]@("01/11 Login failed for user 'WIZSOFT'"), $ansi)
+          $marks = Get-BatchMarks
+          $checks += @{ ok = ((Find-AuthFailure $marks "connected to LOCALHOST\WIZSOFT") -eq ""); what = "an old BatchLog line and the instance name are not a sign-in failure" }
+          [IO.File]::AppendAllText((Join-Path $work "BatchLog1.txt"), "23/11 Login failed for user 'WIZSOFT'`r`n", $ansi)
+          $checks += @{ ok = ((Find-AuthFailure $marks "") -match 'Login failed'); what = "a new 'Login failed' line in BatchLog is a sign-in failure" }
+          $checks += @{ ok = ((Find-AuthFailure (Get-BatchMarks) "Cannot open database WIZCOMP on LOCALHOST\WIZSOFT: error 18456") -ne ""); what = "an error line naming WIZSOFT in the output is a sign-in failure" }
+          $checks += @{ ok = ((Run-Problem @{ auth = "Login failed"; timedOut = $false; error = "" }) -match 'auth'); what = "the problem text says auth" }
+          # the two sides of the probe's comparison. "The old import": only the historical goldflow.bat.err* logs from before the import first ran on
+          # the server (never the agent's own logs), the last line per code, lines ending CR CR. "This run": only bytes written after the marks were taken
+          $ImportShare = "\\main_server\hash\rep\goldflow"
+          $ImportDir = $work
+          $ErrDir = Join-Path $work "err"
+          New-Item -ItemType Directory -Force -Path $ErrDir | Out-Null
+          $SinceFile = Join-Path $work "server-import-since.txt"
+          $net = "\\main_server\hash\rep\goldflow"
+          $line = { param($code, $user, $zeros) "OT2016 -$code -$net\f.dat -FixedLength -Ansi2Ansi -$net\f.prm - -$user - $zeros - - - -" }
+          $histFile = Join-Path $ErrDir "goldflow.bat.err.DMY-22.11.26.LOG"
+          [IO.File]::WriteAllText($histFile, (@((& $line 2 "WRONG" "-O -O"), (& $line 2 $heb "-0 -0"), (& $line 1 $heb "-0 -0")) -join "`r`r"), $ansi)
+          (Get-Item -LiteralPath $histFile).LastWriteTime = (Get-Date).AddDays(-1)
+          $ownFile = Join-Path $ErrDir "gold-flow-import.bat.err"
+          [IO.File]::WriteAllText($ownFile, (@((& $line 2 "OWNRUN" "-0 -0"), (& $line 6 "OWNRUN" "-0 -0"), "") -join "`r`r"), $ansi)
+          $hist = Get-LoggedLines
+          $checks += @{ ok = (@($hist["2"].list) -contains "-$heb" -and @($hist["2"].list) -notcontains "-WRONG"); what = "the old import: the last logged line for a code wins" }
+          $checks += @{ ok = ($hist.ContainsKey("1") -and -not $hist.ContainsKey("6")); what = "the old import: the agent's own log (gold-flow-import.bat.err) is never read" }
+          [IO.File]::WriteAllText($SinceFile, (Get-Date).AddHours(-1).ToString("o"))
+          [IO.File]::WriteAllText((Join-Path $ErrDir "goldflow.bat.err.DMY-23.11.26.LOG"), ((& $line 2 "LATER" "-0 -0") + "`r`r"), $ansi)
+          $hist2 = Get-LoggedLines
+          $checks += @{ ok = (@($hist2["2"].list) -contains "-$heb" -and @($hist2["2"].list) -notcontains "-LATER"); what = "the old import: a goldflow.bat.err log written after the import first ran here is not historical" }
+          $errMarks = Get-ErrMarks
+          Start-Sleep -Milliseconds 1200
+          [IO.File]::AppendAllText($ownFile, ((& $line 2 $heb "-0 -0") + "`r`r"), $ansi)
+          [IO.File]::WriteAllText((Join-Path $ErrDir "gold-flow-import.bat.err.DMY-new.LOG"), ((& $line 1 "NEWFILE" "-0 -0") + "`r`r"), $ansi)
+          $fresh = Get-NewLoggedLines $errMarks
+          $checks += @{ ok = (@($fresh["2"].list) -contains "-$heb" -and -not $fresh.ContainsKey("6")); what = "this run: from a log that was appended to, only the added bytes count (the older -6 line in it does not)" }
+          $checks += @{ ok = (@($fresh["1"].list) -contains "-NEWFILE"); what = "this run: a new log counts whole" }
+          $checks += @{ ok = (@((Get-NewLoggedLines (Get-ErrMarks)).Keys).Count -eq 0); what = "this run: logs that did not change give nothing" }
+          $checks += @{ ok = ((Compare-ArgLists ($fresh["2"].list) ($hist2["2"].list)) -eq ""); what = "the comparison: the same arguments are no difference" }
+          $checks += @{ ok = ((Compare-ArgLists ($fresh["1"].list) ($hist2["1"].list)) -match 'argument 6 differs'); what = "the comparison: a different user argument is named, with its bytes" }
+          # -Check on the proper run file, against a log of the old import (network folder, same arguments)
+          Bat $three
+          $old = $three | Select-Object -Skip 1 | ForEach-Object { ($_ -replace '^Masofon2\.exe ', '').Replace("$work\", "\\main_server\hash\rep\goldflow\") }
+          [IO.File]::WriteAllLines((Join-Path $work "goldflow.bat.err.DMY-23112026.LOG"), [string[]]$old, $ansi)
+          [IO.File]::WriteAllBytes((Join-Path $work "Masofon2.exe"), [byte[]]@(77, 90))
+          # -MakeRunFile: the candidate run file is generated by code, as cp1255 bytes, from the logged lines (the folder swapped for the local one)
+          $cand = Join-Path $work "goldflow.candidate.bat"
+          $exe = Join-Path $work "Masofon2.exe"
+          $make = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "public/hashavshevet/hash-sync.ps1", "-MakeRunFile", "-ConfigFile", (Join-Path $work "none.json"), "-ImportDir", $work, "-ErrDir", $work, "-CandidateFile", $cand, "-Program", $exe, "-LogFile", (Join-Path $work "log.txt"))
+          $mk = & powershell.exe @make | Out-String
+          Write-Host $mk
+          $made = @([IO.File]::ReadAllLines($cand, $ansi))
+          $wanted = @("@echo off", "chcp 1255 >nul") + @($three | Select-Object -Skip 1 | ForEach-Object { $exe + $_.Substring("Masofon2.exe".Length) })
+          $latin = [Text.Encoding]::GetEncoding(28591)
+          $userBytes = "-" + [char]0xE2 + [char]0xE9 + [char]0xEC
+          $checks += @{ ok = (($made -join "`n") -ceq ($wanted -join "`n")); what = "-MakeRunFile: the program, OT2016, then the logged arguments with the local folder, in the order -2, -1, -6" }
+          $checks += @{ ok = ($latin.GetString([IO.File]::ReadAllBytes($cand)).Contains($userBytes)); what = "-MakeRunFile: the user argument is written as the cp1255 bytes 2D E2 E9 EC" }
+          $checks += @{ ok = ($mk -match 'OK\s+-6 from the logged line, 14 arguments'); what = "-MakeRunFile: the -6 line comes from the log (14 arguments)" }
+          $checks += @{ ok = (-not (Test-Path -LiteralPath (Join-Path $work "IMOVEIN.DOC"))); what = "-MakeRunFile writes only the candidate file" }
+          # a log in another form (the letter O instead of zero): not used, the built-in form is written instead — the same bytes
+          $logFile = Join-Path $work "goldflow.bat.err.DMY-23112026.LOG"
+          [IO.File]::WriteAllLines($logFile, [string[]]@($old | ForEach-Object { $_ -replace ' -0 -0 ', ' -O -O ' }), $ansi)
+          $mk2 = & powershell.exe @make | Out-String
+          Write-Host $mk2
+          $checks += @{ ok = ($mk2 -match 'WARN\s+-2 the logged line is not in the known form' -and $mk2 -match 'OK\s+-2 from the built-in form, 13 arguments'); what = "-MakeRunFile: a logged line with the letter O is refused and the built-in form is used" }
+          $checks += @{ ok = ((@([IO.File]::ReadAllLines($cand, $ansi)) -join "`n") -ceq ($wanted -join "`n")); what = "-MakeRunFile: the built-in form is byte for byte the form read from the server" }
+          [IO.File]::WriteAllLines($logFile, [string[]]$old, $ansi)
+          $common = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "public/hashavshevet/hash-sync.ps1", "-Check", "-ConfigFile", (Join-Path $work "none.json"), "-ImportDir", $work, "-ErrDir", $work, "-ImportBat", $ImportBat, "-RunDir", $work, "-LogFile", (Join-Path $work "log.txt"))
+          $out = & powershell.exe @common | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          $checks += @{ ok = ($code -eq 1); what = "-Check ends with 1 when something fails (exit $code)" }
+          $checks += @{ ok = ($out -match 'FAIL\s+key:'); what = "-Check: no key is a FAIL, not a crash" }
+          $checks += @{ ok = ($out -match 'FAIL\s+sql:'); what = "-Check: no SQL server is a FAIL, not a crash" }
+          $checks += @{ ok = ($out -match 'OK\s+run file:'); what = "-Check: the run file is found" }
+          $checks += @{ ok = ($out -match 'OK\s+run file order:'); what = "-Check: the order -2, -1, -6" }
+          foreach ($n in "2", "1", "6") {
+            $checks += @{ ok = ($out -match "OK\s+run file -${n}: "); what = "-Check: the -$n line is valid" }
+            $checks += @{ ok = ($out -match "OK\s+run file -$n against the log:"); what = "-Check: the -$n line is identical to the logged one" }
+          }
+          $checks += @{ ok = ($out -match 'run file \[2D E2 E9 EC\], log \[2D E2 E9 EC\]'); what = "-Check: the Hebrew argument as cp1255 hex, run file beside the log" }
+          $checks += @{ ok = ($out -match 'FAIL\s+task:'); what = "-Check: a missing scheduled task is a FAIL" }
+          $checks += @{ ok = ($out -match '\d+ FAIL\. Saved in'); what = "-Check reaches its last line" }
+          $checks += @{ ok = (-not (Test-Path -LiteralPath (Join-Path $work "IMOVEIN.DOC"))); what = "-Check writes nothing into the import folder" }
+          # cmd reads a .bat in the console code page (437 here, 862 on a Hebrew server), not in cp1255. With chcp 1255 as its first command a Hebrew
+          # argument reaches the program as written; this goes through Invoke-RunFile, so it is the same hidden console as on the server
+          $argOut = Join-Path $work "args.txt"
+          $dump = "powershell.exe -NoProfile -Command `"[IO.File]::WriteAllText('$argOut', [Environment]::CommandLine, [Text.Encoding]::Unicode) # -$heb`""
+          Bat @("@echo off", "chcp 1255 >nul", $dump)
+          $ran = Invoke-RunFile 120
+          $got = ""
+          if (Test-Path -LiteralPath $argOut) { $got = [IO.File]::ReadAllText($argOut, [Text.Encoding]::Unicode) }
+          $checks += @{ ok = ($got.Contains("-$heb")); what = "chcp 1255 at the top of the run file: the Hebrew argument reaches the program as written (exit $($ran.exitCode), output $($ran.output))" }
+          Remove-Item -LiteralPath $argOut -Force -ErrorAction SilentlyContinue
+          Bat @("@echo off", $dump)
+          $ran = Invoke-RunFile 120
+          $got = ""
+          if (Test-Path -LiteralPath $argOut) { $got = [IO.File]::ReadAllText($argOut, [Text.Encoding]::Unicode) }
+          Write-Host "without chcp the argument arrives $(if ($got.Contains("-$heb")) { 'intact' } else { 'changed' }) on this runner (console code page $([System.Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage))"
+          # -Check on the generated candidate, installed as the run file: every line passes
+          [IO.File]::WriteAllBytes($ImportBat, [IO.File]::ReadAllBytes($cand))
+          $out3 = & powershell.exe @common | Out-String
+          # the permissions row depends on the runner's temp folder (some images let every user write there), so it is not part of this check
+          $bad3 = @(($out3 -split "`r?`n") | Where-Object { $_ -match '^FAIL\s+run file' -and $_ -notmatch '^FAIL\s+run file permissions' })
+          $checks += @{ ok = ($out3 -match 'OK\s+run file order:' -and $out3 -match 'OK\s+run file -6 against the log:' -and $bad3.Count -eq 0); what = "-Check passes the generated run file ($($bad3 -join ' | '))" }
+          # -Check on a run file in the wrong order, into the temporary store, with a changed user argument and the letter O
+          Bat @("@echo off", ($three[3] -replace 'OT2016 -6 ', 'OT2016 -118 '), ($three[2] -replace ' -0 -0 ', ' -O -O '), ($three[1] -replace $heb, ($heb + $heb)))
+          $out2 = & powershell.exe @common | Out-String
+          Write-Host $out2
+          $checks += @{ ok = ($out2 -match 'FAIL\s+run file order:'); what = "-Check: a wrong order is a FAIL" }
+          $checks += @{ ok = ($out2 -match 'FAIL\s+run file: -118 found'); what = "-Check: -118 is a FAIL" }
+          $checks += @{ ok = ($out2 -match 'FAIL\s+run file -1: .*-O \(the letter\)'); what = "-Check: the letter O instead of zero is a FAIL" }
+          $checks += @{ ok = ($out2 -match 'FAIL\s+run file -2: .*user argument'); what = "-Check: a changed user argument is a FAIL" }
+          $checks += @{ ok = ($out2 -match 'FAIL\s+run file -2 against the log:'); what = "-Check: a changed user argument is a FAIL against the log" }
+          $failed = $false
+          foreach ($c in $checks) { if ($c.ok) { Write-Host "OK   $($c.what)" } else { Write-Host "FAIL $($c.what)"; $failed = $true } }
+          if ($failed) { exit 1 }
+          # -Check ended with 1 on purpose (no key, no SQL on the runner): that exit code must not become the step's own
+          exit 0
+      - name: Hashavshevet agent (hash-sync.ps1) reads back the items the import opened (name and unit) and holds on a mismatch
+        shell: powershell
+        run: |
+          # items_auto_open (CTO 24.11): the import (-6) opens a missing item itself; afterwards every item of a note that was imported is read back.
+          # The functions are taken from the script itself; Read-ItemCard is stubbed with what Hashavshevet would hold
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/hashavshevet/hash-sync.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          foreach ($name in @("Write-Caught", "Normalize-CardText", "Compare-ItemCard", "Test-AutoOpenItems")) {
+            $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) | Select-Object -First 1
+            if (-not $fn) { Write-Host "no $name in the agent"; exit 1 }
+            Invoke-Expression $fn.Extent.Text
+          }
+          $cards = @{ "N1" = @{ name = "Tray  new "; unit = "U" }; "N2" = @{ name = "Tray"; unit = "U2" }; "N5" = @{ name = "tray"; unit = "U" }; "N6" = @{ name = "Box"; unit = $null } }
+          function Read-ItemCard([string]$key) { if ($cards.ContainsKey($key)) { return $cards[$key] }; return $null }
+          $want = @(
+            @{ key = "N1"; name = "Tray new"; unit = "U"; notes = @("a") },
+            @{ key = "N2"; name = "Tray"; unit = "U"; notes = @("a") },
+            @{ key = "N3"; name = "Lid"; unit = "U"; notes = @("a", "b") },
+            @{ key = "N4"; name = "Cup"; unit = "U"; notes = @("c") },
+            @{ key = "N5"; name = "Tray"; unit = "U"; notes = @("a") },
+            @{ key = "N6"; name = "Box"; unit = "U"; notes = @("a") }
+          )
+          $bad = Test-AutoOpenItems $want @("a", "x")
+          # Test-AutoOpenItems returns its list with a leading comma, as the agent assigns it and then counts @($x): wrapping the call itself
+          # in @() would count the empty list as one element
+          $none = Test-AutoOpenItems @() @("a")
+          $keys = @($bad | ForEach-Object { $_.key }) -join ","
+          Write-Host "mismatches: $keys"
+          $checks = @(
+            @{ ok = ($keys -eq "N2,N3,N5,N6"); what = "spaces do not count, a different unit, a missing card, a different letter case and an unreadable unit do ($keys)" },
+            @{ ok = (@($bad | Where-Object { $_.key -eq "N4" }).Count -eq 0); what = "an item of a note that was not imported is not checked" },
+            @{ ok = ((Compare-ItemCard @{ name = "Tray new"; unit = "U" } @{ name = " Tray   new"; unit = "U " }) -eq ""); what = "the same name and unit match" },
+            @{ ok = ((Compare-ItemCard @{ name = "A"; unit = "U" } $null) -ne ""); what = "no card is a mismatch" },
+            @{ ok = ((Compare-ItemCard @{ name = "A"; unit = "U" } @{ name = $null; unit = "U" }) -ne ""); what = "a name that cannot be read is a mismatch" },
+            @{ ok = (@($none).Count -eq 0); what = "nothing opened: nothing to report" }
+          )
+          $failed = $false
+          foreach ($c in $checks) { if ($c.ok) { Write-Host "OK   $($c.what)" } else { Write-Host "FAIL $($c.what)"; $failed = $true } }
+          if ($failed) { exit 1 }
+          exit 0
+      - name: Hashavshevet agent (hash-sync.ps1) reads Masofon2's timestamped error log copies (goldflow.bat.err.DMY-....LOG)
+        shell: powershell
+        run: |
+          # 24.11: Masofon2 on the former IT person's PC writes only goldflow.bat.err.DMY-<date>.HMS-<time>.LOG, no plain goldflow.bat.err, so the agent read none of
+          # its text and no reason reached the site. The functions are taken from the script itself; the folder is a temporary one
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/hashavshevet/hash-sync.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          foreach ($name in @("Write-Caught", "Get-ErrDirs", "Get-ErrLogs", "Get-ErrFiles", "Get-ErrText")) {
+            $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) | Select-Object -First 1
+            if (-not $fn) { Write-Host "no $name in the agent"; exit 1 }
+            Invoke-Expression $fn.Extent.Text
+          }
+          $ErrDir = Join-Path $env:TEMP ("gf-err-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $ErrDir | Out-Null
+          $ImportBat = "C:\ProgramData\GoldFlow\gold-flow-import.bat"
+          function Find-RunDir { return (Join-Path $env:TEMP "gf-no-run-dir") }
+          $ansi = [System.Text.Encoding]::GetEncoding(1255)
+          # "Itemin.prm <file does not exist> 4", the Hebrew as cp1255 bytes, as Masofon2 writes it
+          $heb = -join ([char[]](0x05E7, 0x05D5, 0x05D1, 0x05E5, 0x20, 0x05DC, 0x05D0, 0x20, 0x05E7, 0x05D9, 0x05D9, 0x05DD))
+          $old = Join-Path $ErrDir "goldflow.bat.err.DMY-24.11.26.HMS-20.10.00.LOG"
+          [IO.File]::WriteAllBytes($old, $ansi.GetBytes("OLD RUN`r`r"))
+          (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddHours(-2)
+          $since = (Get-Date).AddMinutes(-1)
+          [IO.File]::WriteAllBytes((Join-Path $ErrDir "goldflow.bat.err.DMY-24.11.26.HMS-21.22.13.LOG"), $ansi.GetBytes("[24/11/26 21:22:13] Itemin.prm $heb 4`r`r"))
+          $okLog = Join-Path $ErrDir "goldflow.bat.ok.DMY-24.11.26.HMS-21.22.14.LOG"
+          [IO.File]::WriteAllBytes($okLog, $ansi.GetBytes("SUCCESS`r`r"))
+          (Get-Item -LiteralPath $okLog).LastWriteTime = (Get-Date).AddSeconds(30)
+          $text = Get-ErrText $since
+          $names = @(Get-ErrFiles $since | ForEach-Object { $_.Name })
+          Write-Host "read: $($names -join ', ')"
+          $checks = @(
+            @{ ok = ($text -like "*Itemin.prm $heb 4*"); what = "the timestamped copy written in this run is read, Hebrew decoded from cp1255" },
+            @{ ok = ($names -notcontains "goldflow.bat.err.DMY-24.11.26.HMS-20.10.00.LOG"); what = "a copy written before the run is not read" },
+            @{ ok = ($names -notcontains "goldflow.bat.ok.DMY-24.11.26.HMS-21.22.14.LOG"); what = "a success log is not an error log" }
+          )
+          # the plain goldflow.bat.err, when Masofon2 writes it, is still read, and the newest file wins
+          $plain = Join-Path $ErrDir "goldflow.bat.err"
+          [IO.File]::WriteAllBytes($plain, $ansi.GetBytes("PLAIN`r`r"))
+          (Get-Item -LiteralPath $plain).LastWriteTime = (Get-Date).AddSeconds(10)
+          $checks += @{ ok = ((Get-ErrText $since) -like "PLAIN*"); what = "the plain goldflow.bat.err is read when it is the newest" }
+          $failed = $false
+          foreach ($c in $checks) { if ($c.ok) { Write-Host "OK   $($c.what)" } else { Write-Host "FAIL $($c.what)"; $failed = $true } }
+          Remove-Item -LiteralPath $ErrDir -Recurse -Force -ErrorAction SilentlyContinue
+          if ($failed) { exit 1 }
+          exit 0
+      - name: Hashavshevet agent (hash-sync.ps1) links an export note line to the first open line of one export order (the owner 25.11)
+        shell: powershell
+        run: |
+          # 26/P00005: export order 141 has two lines for each item, so nothing was linked. Now: one line as before; several lines of ONE order:
+          # the first by line number whose open balance (minus what this run already took) covers the note; lines in several orders: no link
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/hashavshevet/hash-sync.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq "Select-ExportLine" }, $true) | Select-Object -First 1
+          if (-not $fn) { Write-Host "no Select-ExportLine in the agent"; exit 1 }
+          Invoke-Expression $fn.Extent.Text
+          function L($order, $lineNum, $id, $qty, $supplied = 0, $closed = 0) { [pscustomobject]@{ orderNo = $order; lineNum = $lineNum; lineId = $id; qty = $qty; supplied = $supplied; closed = $closed } }
+          $taken = @{}
+          $two = @((L 141 4 9004 200000), (L 141 2 9002 200000 60000))
+          $a = Select-ExportLine $two 100000 $taken
+          $taken[[string]$a.line.lineId] = [double]$taken[[string]$a.line.lineId] + 100000
+          $b = Select-ExportLine $two 100000 $taken
+          $c = Select-ExportLine $two 250000 @{}
+          $d = Select-ExportLine @((L 116 1 8001 250000), (L 141 1 9001 250000)) 1000 @{}
+          $e = Select-ExportLine @((L 141 3 9003 50000)) 1000 @{}
+          $f = Select-ExportLine @((L 141 3 9003 50000 49500)) 1000 @{}
+          $g = Select-ExportLine @() 1000 @{}
+          $checks = @(
+            @{ ok = ($a.line.lineId -eq 9002); what = "two lines of one order: the first by line number with enough open balance (line 2: 140000 open)" },
+            @{ ok = ($b.line.lineId -eq 9004); what = "a second note in the same run: line 2 has only 40000 left, so line 4" },
+            @{ ok = (-not $c.line -and $c.why -match "none has the open balance"); what = "no line covers the note: no link" },
+            @{ ok = (-not $d.line -and $d.why -match "2 export orders"); what = "lines in two export orders: no link, nothing guessed" },
+            @{ ok = ($e.line.lineId -eq 9003 -and $e.why -eq ""); what = "one line with the balance: linked as before" },
+            @{ ok = (-not $f.line -and $f.why -eq "open balance is less than the note"); what = "one line without the balance: as before" },
+            @{ ok = (-not $g.line -and $g.why -eq "no order line"); what = "no line: as before" }
+          )
+          $failed = $false
+          foreach ($x in $checks) { if ($x.ok) { Write-Host "OK   $($x.what)" } else { Write-Host "FAIL $($x.what)"; $failed = $true } }
+          if ($failed) { exit 1 }
+          exit 0
+      - name: Hashavshevet agent (hash-sync.ps1) writes new item cards directly in dbo.Items, one transaction, and refuses what it cannot copy (the owner 25.11 10:17); empty-text barcodes become NULL (the owner 15.12)
+        shell: powershell
+        run: |
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/hashavshevet/hash-sync.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          foreach ($name in 'Write-Caught', 'Get-ItemCardSql', 'Add-ItemCards', 'Repair-EmptyCardCodes') {
+            $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) | Select-Object -First 1
+            if (-not $fn) { Write-Host "no $name in the agent"; exit 1 }
+            Invoke-Expression $fn.Extent.Text
+          }
+          $copy = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$ItemCardCopy' }, $true) | Select-Object -First 1
+          Invoke-Expression $copy.Extent.Text
+          $max = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$EmptyCodesMax' }, $true) | Select-Object -First 1
+          if (-not $max) { Write-Host "no `$EmptyCodesMax in the agent"; exit 1 }
+          Invoke-Expression $max.Extent.Text
+          function Log([string]$t) { Write-Host "log: $t" }
+          # SQL Server LocalDB of the runner, a database in the Hebrew collation of OT2016, and a dbo.Items with the columns the copy touches
+          sqllocaldb start MSSQLLocalDB | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Host "no SQL Server LocalDB on the runner"; exit 1 }
+          $Server = '(localdb)\MSSQLLocalDB'; $Database = 'GFItems'
+          $m = New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=master;Integrated Security=True"
+          $m.Open(); $c = $m.CreateCommand(); $c.CommandText = "if db_id('GFItems') is not null drop database GFItems; create database GFItems collate Hebrew_CI_AS"; [void]$c.ExecuteNonQuery(); $m.Close()
+          $db = New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=GFItems;Integrated Security=True"
+          $db.Open()
+          function X([string]$sql) { $c = $db.CreateCommand(); $c.CommandText = $sql; $t = New-Object System.Data.DataTable; $t.Load($c.ExecuteReader()); return ,$t }
+          $yh = [string][char]0x05D9 + [string][char]0x05D7
+          $mt = [string][char]0x05DE + [string][char]0x05D8 + [string][char]0x05E8
+          [void](X "create table dbo.Items (ID int identity(1,1) primary key, ItemKey varchar(20) not null unique, ItemName varchar(100), SalesUnit varchar(5), SortGroup int, TreeType int, MatrixFlag int, Dumi int, ForignName varchar(50), BarCode varchar(20), Localization varchar(20), Price float, PurchPrice float, Quantity float, BDate datetime, VatExempt int, Note1 varchar(10)); select 1 as x")
+          $ins = $db.CreateCommand()
+          $ins.CommandText = "insert into dbo.Items (ItemKey, ItemName, SalesUnit, SortGroup, TreeType, MatrixFlag, Dumi, ForignName, BarCode, Localization, Price, PurchPrice, Quantity, BDate, VatExempt, Note1) values ('OLD-1', 'old card', @u1, 7, 0, 0, 0, 'foreign', '729000', 'A1', 9.5, 4.5, 120, '2020-01-01', 1, 'F1'), ('OLD-2', 'meter card', @u2, 7, 0, 0, 0, '', '', '', 1, 1, 1, '2020-01-01', 0, 'F2'), ('OLD-3', 'meter card 2', @u2, 7, 0, 0, 0, '', '', null, 1, 1, 1, '2020-01-01', 0, 'F3')"
+          [void]$ins.Parameters.Add('@u1', [Data.SqlDbType]::VarChar, 5); $ins.Parameters['@u1'].Value = $yh
+          [void]$ins.Parameters.Add('@u2', [Data.SqlDbType]::VarChar, 5); $ins.Parameters['@u2'].Value = $mt
+          [void]$ins.ExecuteNonQuery()
+          $name1 = ([string][char]0x05E7 + [string][char]0x05D5 + [string][char]0x05E4 + [string][char]0x05E1 + [string][char]0x05D4) + ' 12x7'
+          $cards = @([pscustomobject]@{ key = 'NEW-1'; name = $name1; unit = $yh; sort = 3 }, [pscustomobject]@{ key = 'NEW-2'; name = 'tray B'; unit = $yh; sort = 3 })
+          $a = Add-ItemCards $cards
+          $rows = X "select ItemKey, ItemName, SalesUnit, SortGroup, ForignName, BarCode, Localization, Price, PurchPrice, Quantity, VatExempt, Note1, convert(varchar(10), BDate, 23) as BDate from dbo.Items where ItemKey like 'NEW-%' order by ItemKey"
+          $hex = X "select convert(varchar(40), convert(varbinary(20), ItemName), 2) as h from dbo.Items where ItemKey = 'NEW-1'"
+          $b = Add-ItemCards $cards
+          $c3 = Add-ItemCards @([pscustomobject]@{ key = 'NEW-3'; name = 'x'; unit = $yh; sort = 0 }, [pscustomobject]@{ key = 'NEW-4'; name = 'y'; unit = $mt; sort = 0 })
+          $d = Add-ItemCards @([pscustomobject]@{ key = 'NEW-5'; name = 'z'; unit = 'kg'; sort = 0 })
+          # the empty-text barcode / location of a card (15.12, לקוח ה credit): '' becomes NULL, once, only below the cap, and the rest is untouched
+          $EmptyCodesSaved = $EmptyCodesMax; $EmptyCodesMax = 1
+          $capped = Repair-EmptyCardCodes
+          $EmptyCodesMax = $EmptyCodesSaved
+          $fix1 = Repair-EmptyCardCodes
+          $fix2 = Repair-EmptyCardCodes
+          $codes = X "select ItemKey, BarCode, Localization from dbo.Items where ItemKey in ('OLD-1', 'OLD-2', 'OLD-3') order by ItemKey"
+          [void](X "create trigger dbo.trItems on dbo.Items after insert as begin set nocount on end; select 1 as x")
+          $e = Add-ItemCards @([pscustomobject]@{ key = 'NEW-6'; name = 'w'; unit = $yh; sort = 0 })
+          $after = [int](X "select count(*) as n from dbo.Items").Rows[0].n
+          [void](X "update dbo.Items set BarCode = '' where ItemKey = 'OLD-3'; select 1 as x")
+          $fix3 = Repair-EmptyCardCodes
+          $still = [string](X "select isnull(BarCode, 'NULL') as b from dbo.Items where ItemKey = 'OLD-3'").Rows[0].b
+          $sql = Get-ItemCardSql @('ItemKey', 'ItemName', 'SalesUnit', 'SortGroup', 'Note1') 2
+          $r1 = $rows.Rows[0]
+          $checks = @(
+            @{ ok = ($a.ok -and @($a.ids).Count -eq 2); what = "two new keys: written, two ids back ($($a.error))" },
+            @{ ok = ($rows.Rows.Count -eq 2 -and [string]$r1.ItemName -eq $name1 -and [string]$r1.SalesUnit -eq $yh -and [int]$r1.SortGroup -eq 3); what = "key, Hebrew name, unit and sort code as sent" },
+            @{ ok = ([string]$hex.Rows[0].h -eq 'F7E5F4F1E42031327837'); what = "the Hebrew name is stored as Windows-1255 bytes (F7 E5 F4 F1 E4)" },
+            @{ ok = ([string]$r1.Note1 -eq 'F1' -and [int]$r1.VatExempt -eq 1); what = "every other column is copied from the newest card with the same unit (OLD-1, not OLD-2)" },
+            @{ ok = ([double]$r1.Price -eq 0 -and [double]$r1.PurchPrice -eq 0 -and [double]$r1.Quantity -eq 0 -and [string]$r1.ForignName -eq '' -and $r1.BarCode -is [DBNull] -and $r1.Localization -is [DBNull] -and [string]$r1.BDate -eq (Get-Date -Format 'yyyy-MM-dd')); what = "price, cost, quantity, foreign name and barcode are not copied (barcode and location NULL, as on a card Hashavshevet opens); the open date is today" },
+            @{ ok = ($capped.fixed -eq 0 -and $capped.error -match 'more than 1'); what = "more empty-text cards than the cap: nothing changed" },
+            @{ ok = ($fix1.fixed -eq 2 -and -not $fix1.error); what = "two cards with an empty-text barcode / location (OLD-2, OLD-3): fixed in one transaction ($($fix1.error))" },
+            @{ ok = ($fix2.fixed -eq 0 -and -not $fix2.error); what = "run again: nothing left, nothing written, not an error" },
+            @{ ok = ([string]$codes.Rows[0].BarCode -eq '729000' -and [string]$codes.Rows[0].Localization -eq 'A1' -and $codes.Rows[1].BarCode -is [DBNull] -and $codes.Rows[1].Localization -is [DBNull] -and $codes.Rows[2].Localization -is [DBNull]); what = "a real barcode / location stays; '' became NULL" },
+            @{ ok = ($fix3.fixed -eq 0 -and $fix3.error -match 'triggers' -and $still -eq ''); what = "a trigger on dbo.Items: refused, the empty barcode left as it was" },
+            @{ ok = ($b.ok -and @($b.ids).Count -eq 0); what = "the same keys again: nothing written, not an error" },
+            @{ ok = (-not $c3.ok -and $c3.error -match 'different units'); what = "cards with two units in one batch: refused, nothing written" },
+            @{ ok = (-not $d.ok -and $d.error -match 'no existing card'); what = "no existing card with that unit to copy: refused" },
+            @{ ok = (-not $e.ok -and $e.error -match 'triggers'); what = "a trigger on dbo.Items: refused before writing" },
+            @{ ok = ($after -eq 5); what = "only the two cards were ever added (5 rows)" },
+            @{ ok = ($sql -match 'begin tran' -and $sql -match '<> 2' -and $sql -match 'rollback tran' -and $sql -match 'n\.k' -and $sql -match '@sort' -and $sql -match 's\.\[Note1\]'); what = "one transaction that checks the exact count and copies the rest from the source" }
+          )
+          $db.Close()
+          $failed = $false
+          foreach ($x in $checks) { if ($x.ok) { Write-Host "OK   $($x.what)" } else { Write-Host "FAIL $($x.what)"; $failed = $true } }
+          if ($failed) { exit 1 }
+          exit 0
+      - name: Compile and run the fax PCL converter (GoldFax.Pcl) on Windows
+        shell: powershell
+        run: |
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/print-agent/netiv-print-agent.ps1), [ref]$null, [ref]$errors)
+          $assign = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$FaxPclSource' }, $true) | Select-Object -First 1
+          if (-not $assign) { Write-Host "no `$FaxPclSource in the agent"; exit 1 }
+          $source = $assign.Right.Expression.Value
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition $source -ReferencedAssemblies System.Drawing
+          # עמוד A4 ב־200 DPI: לבן, עם מלבן שחור וטקסט
+          $bmp = New-Object Drawing.Bitmap 1654, 2339
+          $g = [Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([Drawing.Color]::White)
+          $g.FillRectangle([Drawing.Brushes]::Black, 100, 100, 400, 50)
+          $g.DrawString("Gold Flow fax test", (New-Object Drawing.Font "Arial", 40), [Drawing.Brushes]::Black, 100, 300)
+          $g.Dispose()
+          $ms = New-Object IO.MemoryStream
+          $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png)
+          $pngs = New-Object 'byte[][]' 1
+          $pngs[0] = $ms.ToArray()
+          $pcl = [GoldFax.Pcl]::FromPngs($pngs, 160)
+          $text = [Text.Encoding]::ASCII.GetString($pcl)
+          $esc = [char]27
+          $checks = @(
+            @{ ok = $text.StartsWith("${esc}E${esc}&l26A"); what = "reset + A4" },
+            @{ ok = $text.Contains("${esc}*t200R"); what = "200 dpi" },
+            @{ ok = $text.Contains("${esc}*r1654S${esc}*r2339T${esc}*r1A${esc}*b2M"); what = "raster 1654x2339, compression 2" },
+            @{ ok = ([regex]::Matches($text, [regex]::Escape("${esc}*b") + "\d+W")).Count -eq 2339; what = "one row per pixel line" },
+            @{ ok = $text.EndsWith("${esc}*rB`f${esc}E"); what = "end raster, form feed, reset" },
+            @{ ok = $pcl.Length -lt 200000; what = "compressed (size $($pcl.Length))" }
+          )
+          # PackBits: 128 zeros → [129, 0]; "abc" → [2, a, b, c]
+          $p1 = [GoldFax.Pcl]::PackBits((New-Object byte[] 128))
+          $checks += @{ ok = ($p1.Length -eq 2 -and $p1[0] -eq 129 -and $p1[1] -eq 0); what = "packbits run" }
+          $p2 = [GoldFax.Pcl]::PackBits([byte[]](97, 98, 99))
+          $checks += @{ ok = ($p2.Length -eq 4 -and $p2[0] -eq 2); what = "packbits literal" }
+          # PostScript (1.5.0): אותו עמוד כ־imagemask עם RunLengthDecode
+          $ps = [GoldFax.Pcl]::FromPngsPs($pngs, 160)
+          $pst = [Text.Encoding]::ASCII.GetString($ps)
+          $checks += @{ ok = $pst.StartsWith("%!PS-Adobe-3.0"); what = "postscript header" }
+          $checks += @{ ok = $pst.Contains("1654 2339 true [1654 0 0 -2339 0 2339] currentfile /RunLengthDecode filter imagemask`n"); what = "postscript imagemask" }
+          $checks += @{ ok = $pst.EndsWith("showpage`n%%EOF`n"); what = "postscript end" }
+          $checks += @{ ok = $ps.Length -lt 200000; what = "postscript compressed (size $($ps.Length))" }
+          $failed = $false
+          foreach ($c in $checks) { if ($c.ok) { Write-Host "OK   $($c.what)" } else { Write-Host "FAIL $($c.what)"; $failed = $true } }
+          if ($failed) { exit 1 }
+      - name: Fax number in the driver's PJL (Set-FaxPjl, agent 1.6.0)
+        shell: powershell
+        run: |
+          # הדרייבר "Lexmark Universal Fax" כותב @PJL LFAX עם המספר מההעדפות שלו; הסוכן מחליף רק את המספר (15.11)
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path public/print-agent/netiv-print-agent.ps1), [ref]$null, [ref]$errors)
+          $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-FaxPjl' }, $true) | Select-Object -First 1
+          if (-not $fn) { Write-Host "no Set-FaxPjl in the agent"; exit 1 }
+          Invoke-Expression $fn.Extent.Text
+          $E = [char]27
+          $ascii = [Text.Encoding]::ASCII
+          $body = [byte[]](4) + $ascii.GetBytes("%!PS-Adobe-3.0`n") + [byte[]](0..255) + $ascii.GetBytes("`n$E%-12345X@PJL EOJ`r`n$E%-12345X")
+          $driver = $ascii.GetBytes("$E%-12345X@PJL JOB`r`n@PJL COMMENT Lexmark Universal Fax`r`n@PJL LFAX PHONENUMBER=`"095550002`" STATIONID=`"gold`"`r`n@PJL SET PAGEPROTECT=OFF`r`n@PJL ENTER LANGUAGE = Postscript`r`n") + $body
+          $xl = $ascii.GetBytes("$E%-12345X@PJL`r`n@PJL SET RESOLUTION=600`r`n@PJL ENTER LANGUAGE=PCLXL`r`n") + $body
+          function Head($b) { $ascii.GetString($b, 0, [Math]::Min($b.Length, 400)) }
+          function Throws($f) { try { & $f | Out-Null; $false } catch { $true } }
+          $r1 = Set-FaxPjl $driver @() "09-555-0012"
+          $tail = $r1[($r1.Length - $body.Length)..($r1.Length - 1)]
+          $r2 = Set-FaxPjl $xl @('@PJL LFAX PHONENUMBER="095550002"') "095550002"
+          $checks = @(
+            @{ ok = (Head $r1).Contains('@PJL LFAX PHONENUMBER="095550012" STATIONID="gold"'); what = "driver LFAX: number replaced, STATIONID kept" },
+            @{ ok = -not (Head $r1).Contains("095550002"); what = "driver's own number gone" },
+            @{ ok = ([Convert]::ToBase64String($tail) -eq [Convert]::ToBase64String($body)); what = "binary body untouched" },
+            @{ ok = (Head $r2).Contains("@PJL LFAX PHONENUMBER=`"095550002`"`r`n@PJL ENTER LANGUAGE=PCLXL"); what = "no driver LFAX: lines inserted before ENTER LANGUAGE" },
+            @{ ok = (Throws { Set-FaxPjl $xl @('@PJL LFAX PHONENUMBER="111"') "095550002" }); what = "wrong number refused" },
+            @{ ok = (Throws { Set-FaxPjl $xl @('@PJL LFAX PHONENUMBER="095550002"', '@PJL LFAX PHONENUMBER="095550002"') "095550002" }); what = "two LFAX lines refused" },
+            @{ ok = (Throws { Set-FaxPjl $driver @() "" }); what = "empty number refused" },
+            @{ ok = (Throws { Set-FaxPjl $body @() "095550002" }); what = "no PJL refused" }
+          )
+          $failed = $false
+          foreach ($c in $checks) { if ($c.ok) { Write-Host "OK   $($c.what)" } else { Write-Host "FAIL $($c.what)"; $failed = $true } }
+          if ($failed) { exit 1 }

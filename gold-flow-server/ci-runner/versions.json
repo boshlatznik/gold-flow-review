@@ -1,0 +1,16 @@
+{
+  "comment": "The pinned downloads of the CI runner role (CiRunner.cs, install.ps1, provision.sh). Each is checked against its sha256 before use; a change here is a new server version. The runner updates itself from GitHub after the first start (GitHub refuses runners that are too old).",
+  "ubuntu": {
+    "url": "https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz",
+    "sha256": "2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934"
+  },
+  "wslKernel": {
+    "comment": "Microsoft's WSL 2 kernel package, for Windows whose own WSL has no kernel (Server 2022). Microsoft serves it at a fixed name, so install.ps1 checks its Authenticode signature (Microsoft Corporation) instead of a sha256.",
+    "url": "https://wslstorestorage.blob.core.windows.net/wslblob/wsl_update_x64.msi"
+  },
+  "runner": {
+    "version": "2.338.2",
+    "url": "https://github.com/actions/runner/releases/download/v2.338.2/actions-runner-linux-x64-2.338.2.tar.gz",
+    "sha256": "baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40"
+  }
+}

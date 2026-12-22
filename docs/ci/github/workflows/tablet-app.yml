@@ -1,0 +1,72 @@
+# אפליקציית הטאבלט "GOLD FLOW תחנה" (docs/gold-app/tablet-app.md): בדיקות ו־APK.
+# במחשב של הבעלים אין כלי אנדרואיד (רק Java 8), ולכן הבנייה כאן. רץ בדחיפה לענף gold-app כשמשהו ב־android/ משתנה.
+# התוצאה: "gold-flow-tablet-<מספר>" ברשימת הקבצים של הריצה (Artifacts), נשמר 14 יום — ה־APK ו־version.json.
+# חתימה: כשיש את הסודות TABLET_KEYSTORE_B64 + TABLET_KEY_PASSWORD (הבעלים יוצר — android/signing/make-tablet-key.ps1)
+# נבנית גרסה חתומה במפתח הקבוע, שאפשר לעדכן ממנה בכפתור "עדכון אפליקציה". בלעדיהם — חתימת בדיקה (debug) לפיילוט.
+# לפרסום באתר: ה־APK ו־version.json נכנסים ל־public/tablet/ (רק ב"תעלה" — ראו tablet-app.md §12).
+name: Tablet app
+
+on:
+  push:
+    branches: [gold-app]
+    paths:
+      - "android/**"
+      - ".github/workflows/tablet-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_KEY: ${{ secrets.TABLET_KEYSTORE_B64 != '' && secrets.TABLET_KEY_PASSWORD != '' }}
+      NAME: gold-flow-tablet-1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Unit tests
+        run: gradle -p android --no-daemon testDebugUnitTest
+      - name: Build APK (fixed key)
+        if: env.HAS_KEY == 'true'
+        env:
+          TABLET_KEYSTORE_B64: ${{ secrets.TABLET_KEYSTORE_B64 }}
+          TABLET_KEY_PASSWORD: ${{ secrets.TABLET_KEY_PASSWORD }}
+        run: |
+          echo "$TABLET_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tablet.jks"
+          TABLET_KEYSTORE_PATH="$RUNNER_TEMP/tablet.jks" gradle -p android --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/tablet.jks"
+          cp android/app/build/outputs/apk/release/app-release.apk "$NAME.apk"
+      - name: Build APK (pilot, debug key)
+        if: env.HAS_KEY != 'true'
+        run: |
+          gradle -p android --no-daemon assembleDebug
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$NAME.apk"
+      - name: version.json
+        run: |
+          SHA=$(sha256sum "$NAME.apk" | cut -d' ' -f1)
+          SIGNED=$([ "$HAS_KEY" = "true" ] && echo fixed || echo debug)
+          printf '{\n  "versionCode": %s,\n  "versionName": "1.0.%s",\n  "sha256": "%s",\n  "url": "/tablet/gold-flow-tablet.apk",\n  "signed": "%s"\n}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$SHA" "$SIGNED" > version.json
+          cat version.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            ${{ env.NAME }}.apk
+            version.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report-${{ github.run_number }}
+          path: android/app/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
